@@ -7,9 +7,12 @@
 //
 // Recorre: portada, tiendas, privacidad, las 5 categorías y 5 búsquedas con sus enlaces de orden, filtro y página, y hasta
 // N fichas de producto (50 por defecto) con lo que enlazan. Además comprueba tres respuestas esperadas (400 y 404).
+// También, que la fecha de "Precios actualizados" de la portada y de /tiendas no tenga más de 48 horas.
 // Falla ante: cualquier 5xx; un enlace interno que lleva a "no encontrado" (404, o la página de no encontrado servida
 // en streaming con 200); un enlace a /ir/ que no sea /ir/<número>[?pos=<número>]. Nunca sigue /ir/: registraría
 // salidas falsas a las tiendas. Una petición a la vez, con espera entre peticiones.
+import { fechaCabecera } from './fecha-cabecera.mjs';
+
 const args = process.argv.slice(2);
 const opcion = (n, def) => { const i = args.indexOf(n); if (i < 0) return def; const v = args[i + 1]; args.splice(i, 2); return v; };
 const FICHAS = Number(opcion('--fichas', '50'));
@@ -92,6 +95,17 @@ for (const [ruta, esperado] of [['/api/buscar?q=a', 400], ['/p/no-es-uuid', 404]
 // 2) Portada, páginas fijas y lo que enlazan (categorías, pie, destacados).
 const pendientes = [];
 for (const ruta of ['/', '/tiendas', '/privacidad']) for (const e of await visitar(ruta, 'inicio')) pendientes.push([e, ruta]);
+
+// La fecha de "Precios actualizados" no puede tener más de 48 horas: la ingesta corre cada día. Se mira en la portada y
+// en /tiendas porque cada página tiene su propia entrada en la caché (el 12 dic, /tiendas seguía con la del build).
+for (const ruta of ['/', '/tiendas']) {
+  const r = await pedir(ruta);
+  const fecha = fechaCabecera(r.cuerpo);
+  if (fecha === null) errores.push(`${ruta}: la cabecera no dice cuándo se actualizaron los precios`);
+  else if (Date.now() - fecha > 48 * 3_600_000) {
+    errores.push(`${ruta}: la cabecera dice que los precios se actualizaron hace ${Math.round((Date.now() - fecha) / 3_600_000)} horas (más de 48)`);
+  }
+}
 
 // 3) Cinco búsquedas y las cinco categorías, con sus enlaces de orden, filtros y páginas (un nivel).
 const raices = [...BUSQUEDAS.map(q => `/buscar?q=${encodeURIComponent(q)}`), ...CATEGORIAS.map(c => `/categoria/${c}`)];

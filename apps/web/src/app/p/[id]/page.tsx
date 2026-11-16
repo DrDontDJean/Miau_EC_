@@ -3,7 +3,8 @@ import { notFound } from 'next/navigation';
 import { Suspense } from 'react';
 import { fichaProducto, productosDestacados } from '@/lib/datos';
 import Link from 'next/link';
-import { ListaOfertas, Stock, ofertaMasBarata, precio } from '@/components/ofertas';
+import { ListaOfertas, Stock, precio } from '@/components/ofertas';
+import { ofertaMasBarata, precioTitular } from '@/lib/ofertas';
 import { leido } from '@/lib/fechas';
 import { GraficoHistorial } from '@/components/grafico-historial';
 
@@ -20,7 +21,7 @@ export async function generateMetadata({ params }: PageProps<'/p/[id]'>): Promis
   const p = ficha.producto;
   return {
     title: p.titulo,
-    description: `${p.titulo}: desde ${precio(p.desde)} en ${p.numTiendas} tienda(s) de Ecuador.`,
+    description: `${p.titulo}: desde ${precio(precioTitular(p.ofertas))} en ${p.numTiendas} tienda(s) de Ecuador.`,
   };
 }
 
@@ -34,7 +35,7 @@ async function Ficha({ params }: { params: PageProps<'/p/[id]'>['params'] }) {
   const rebaja = barata && barata.precioLista !== null && barata.precioLista > barata.precio ? barata.precioLista : null;
   // Ahorro frente a la siguiente tienda disponible más cara (con los datos que ya llegan).
   const siguiente = barata?.disponible
-    ? p.ofertas.filter(o => o.disponible && o.tiendaId !== barata.tiendaId && o.precio > barata.precio).sort((a, b) => a.precio - b.precio)[0]
+    ? p.ofertas.filter(o => o.disponible && o.vigente !== false && o.tiendaId !== barata.tiendaId && o.precio > barata.precio).sort((a, b) => a.precio - b.precio)[0]
     : undefined;
   return (
     <article className="grid items-start gap-6 lg:grid-cols-[1fr_21rem]">
@@ -55,7 +56,7 @@ async function Ficha({ params }: { params: PageProps<'/p/[id]'>['params'] }) {
       <div className="lg:col-start-2 lg:row-span-3 lg:row-start-1 lg:self-stretch">
         <aside aria-label="Mejor precio" className="rounded-2xl bg-superficie p-5 sm:p-6 lg:sticky lg:top-40">
           <p className="w-fit rounded-full bg-cian px-2.5 py-0.5 text-sm font-semibold text-en-cian">{varias ? 'Precio más bajo' : 'Precio'}</p>
-          <p className="mt-1 text-5xl font-extrabold tabular-nums">{precio(p.desde)}</p>
+          <p className="mt-1 text-5xl font-extrabold tabular-nums">{precio(precioTitular(p.ofertas))}</p>
           {rebaja !== null && <p className="mt-1 text-sm text-suave">Antes <s className="tabular-nums">{precio(rebaja)}</s></p>}
           {barata && siguiente && <p className="mt-2 text-sm font-semibold">Ahorra <span className="tabular-nums">{precio(siguiente.precio - barata.precio)}</span> frente a {siguiente.tienda}</p>}
           {barata && (
@@ -79,7 +80,7 @@ async function Ficha({ params }: { params: PageProps<'/p/[id]'>['params'] }) {
       </section>
 
       <section className="rounded-2xl bg-superficie p-5 sm:p-6 lg:col-start-1">
-        <GraficoHistorial historial={historial} ofertas={p.ofertas} ahora={generadaEn} desde={p.desde} />
+        <GraficoHistorial historial={historial} ofertas={p.ofertas} ahora={generadaEn} desde={precioTitular(p.ofertas)} />
       </section>
     </article>
   );

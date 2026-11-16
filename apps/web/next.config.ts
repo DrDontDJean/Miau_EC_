@@ -9,6 +9,11 @@ if (existsSync(envRaiz)) process.loadEnvFile(envRaiz);
 
 const nextConfig: NextConfig = {
   cacheComponents: true,
+  // Catálogo: los precios cambian como mucho una vez al día. Se revalida cada minuto, pero la entrada dura una semana:
+  // con el perfil 'minutes' (expira a la hora) una página sin visitas volvía en Vercel a la versión del build.
+  cacheLife: {
+    catalogo: { stale: 300, revalidate: 60, expire: 7 * 24 * 60 * 60 },
+  },
   partialPrefetching: true,
   turbopack: {
     rules: {

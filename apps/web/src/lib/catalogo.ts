@@ -1,5 +1,6 @@
-// Catálogo: única puerta de la web hacia Supabase. Solo usa funciones públicas (buscar_catalogo de la migración 2300,
-// registrar_salida de la 0400) y lecturas permitidas por RLS.
+// Catálogo: única puerta de la web hacia Supabase. Solo llama funciones públicas que devuelven lo que la web muestra:
+// buscar_catalogo, sugerir_busqueda, quizas_buscaba, registrar_salida y, desde la migración 3000, tiendas_publicas,
+// productos_destacados y ficha_producto. No lee tablas: la migración 3100 les quita el permiso de lectura.
 
 /** Lo mínimo de supabase-js que necesitamos; permite pasar un cliente simulado en pruebas. */
 export type ClienteSupabase = {
@@ -18,6 +19,11 @@ export type Oferta = {
   precioLista: number | null;
   disponible: boolean;
   vistoUltimaVez: string;
+  /**
+   * false: lleva días sin verse (migración 2900; lo calcula ficha_producto, 3000). No cuenta para el precio más bajo
+   * y se muestra "sin actualizar". La búsqueda no trae el dato porque ya excluye esas ofertas (migración 3050).
+   */
+  vigente?: boolean;
   ir: string;
 };
 
@@ -34,6 +40,8 @@ export type Producto = {
 type FilaOferta = {
   id: number; tienda_id: string; tienda: string; titulo: string; precio: number | string;
   precio_lista: number | string | null; disponible: boolean; visto_ultima_vez: string;
+  /** Solo en la ficha (migración 2900): false si la oferta no cuenta para el mejor precio. */
+  vigente?: boolean;
 };
 type FilaProducto = {
   id: string; titulo: string; marca: string | null; imagen_url: string | null;
@@ -91,6 +99,17 @@ export function errorDeBase(mensaje: string, detalle: string): Error {
   return new Error(mensaje, { cause: new Error(detalle) });
 }
 
+/** Tienda que se compara. por_feed: la tienda envía sus precios. ultima_lectura_ok: migración 2900. */
+export type Tienda = { id: string; nombre: string; origen: string; por_feed: boolean; ultima_lectura_ok: string | null };
+export type ProductoResumen = { id: string; titulo: string; marca: string | null; imagen_url: string | null; precio_desde: number | null; num_tiendas: number };
+export type Periodo = { oferta_id: number; valido_desde: string; valido_hasta: string | null; precio: number };
+export type Ficha = { producto: Producto; historial: Periodo[] };
+type FilaResumen = Omit<ProductoResumen, 'precio_desde'> & { precio_desde: number | string | null };
+type FilaPeriodo = Omit<Periodo, 'precio'> & { precio: number | string };
+type RespuestaFicha = { producto: Omit<FilaProducto, 'ofertas'>; ofertas: FilaOferta[] | null; historial: FilaPeriodo[] | null };
+
+const ES_UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
 export function aProducto(f: FilaProducto): Producto {
   return {
     id: f.id,
@@ -108,6 +127,7 @@ export function aProducto(f: FilaProducto): Producto {
       precioLista: num(o.precio_lista),
       disponible: o.disponible,
       vistoUltimaVez: o.visto_ultima_vez,
+      ...(o.vigente === undefined ? {} : { vigente: o.vigente }),
       ir: `/ir/${o.id}?pos=${i + 1}`,
     })),
   };
@@ -165,6 +185,34 @@ export function crearCatalogo(cliente: ClienteSupabase) {
       const { data, error } = await cliente.rpc('quizas_buscaba', { p_q: q });
       if (error) throw errorDeBase('La búsqueda no respondió.', `quizas_buscaba: ${error.message}`);
       return Array.isArray(data) ? data.filter((t): t is string => typeof t === 'string') : [];
+    },
+
+    async tiendas(): Promise<Tienda[]> {
+      const { data, error } = await cliente.rpc('tiendas_publicas');
+      if (error) throw errorDeBase('No se pudo leer la lista de tiendas.', `tiendas_publicas: ${error.message}`);
+      return (data as Tienda[] | null) ?? [];
+    },
+
+    /** Productos presentes en más tiendas: portada y fichas que se prerenderizan (tope de 48 en la base). */
+    async destacados(limite = 8): Promise<ProductoResumen[]> {
+      const { data, error } = await cliente.rpc('productos_destacados', { p_limite: limite });
+      if (error) throw errorDeBase('No se pudieron leer los productos destacados.', `productos_destacados: ${error.message}`);
+      return ((data as FilaResumen[] | null) ?? []).map(p => ({ ...p, precio_desde: num(p.precio_desde) }));
+    },
+
+    /** Ficha con sus ofertas (disponibles primero, de menor a mayor precio) y su historial; null si no existe. */
+    async ficha(id: string): Promise<Ficha | null> {
+      if (!ES_UUID.test(id)) return null;
+      const { data, error } = await cliente.rpc('ficha_producto', { p_id: id });
+      if (error) throw errorDeBase('No se pudo leer el producto.', `ficha_producto: ${error.message}`);
+      if (data === null || typeof data !== 'object') return null;
+      const r = data as RespuestaFicha;
+      const ofertas = [...(r.ofertas ?? [])]
+        .sort((a, b) => Number(b.disponible) - Number(a.disponible) || Number(a.precio) - Number(b.precio));
+      return {
+        producto: aProducto({ ...r.producto, ofertas }),
+        historial: (r.historial ?? []).map(h => ({ ...h, precio: Number(h.precio) })),
+      };
     },
 
     /** Registra la salida y devuelve la URL de la tienda, o null si la oferta no está activa. */

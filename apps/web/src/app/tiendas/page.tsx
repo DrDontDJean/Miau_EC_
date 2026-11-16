@@ -22,11 +22,11 @@ export default async function Tiendas() {
               <tr key={t.id} className="border-t border-borde">
                 <td className="px-4 py-1">
                   <a href={t.origen} rel="noopener" className="inline-flex min-h-11 items-center font-bold text-enlace underline">{t.nombre}</a>
-                  {t.plataforma === 'feed' && <span className="block pb-2 text-sm text-suave">Precios enviados por la tienda</span>}
+                  {t.por_feed && <span className="block pb-2 text-sm text-suave">Precios enviados por la tienda</span>}
                 </td>
                 <td className="px-4 py-3 tabular-nums">
-                  {t.ultima_corrida_ok
-                    ? `${diaCorto(t.ultima_corrida_ok)}, ${horaCorta(t.ultima_corrida_ok)}`
+                  {t.ultima_lectura_ok
+                    ? `${diaCorto(t.ultima_lectura_ok)}, ${horaCorta(t.ultima_lectura_ok)}`
                     : <span className="font-semibold">Actualización pendiente</span>}
                 </td>
               </tr>

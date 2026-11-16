@@ -1,15 +1,10 @@
 import Link from 'next/link';
 import type { Oferta, Producto } from '@/lib/catalogo';
 import { leido } from '@/lib/fechas';
+import { ofertaMasBarata } from '@/lib/ofertas';
 
 const usd = new Intl.NumberFormat('es-EC', { style: 'currency', currency: 'USD' });
 export const precio = (n: number | null) => (n === null ? '—' : usd.format(n));
-
-/** La oferta que da el «precio desde»: la más barata con stock; si ninguna tiene, la más barata. */
-export function ofertaMasBarata(ofertas: Oferta[]): Oferta | null {
-  const porPrecio = (a: Oferta, b: Oferta) => a.precio - b.precio;
-  return ofertas.filter(o => o.disponible).sort(porPrecio)[0] ?? [...ofertas].sort(porPrecio)[0] ?? null;
-}
 
 /** Disponibilidad con icono y texto: el significado no depende del color. */
 export function Stock({ disponible }: { disponible: boolean }) {
@@ -127,7 +122,9 @@ export function ListaOfertas({ ofertas, comparar, ahora }: { ofertas: Oferta[]; 
                   {esDesde && <span className="whitespace-nowrap rounded-full bg-cian px-2 py-0.5 text-xs font-semibold text-en-cian">Mejor precio</span>}
                   <span className={`font-extrabold tabular-nums ${esDesde ? 'text-3xl' : 'text-2xl'}`}>{precio(o.precio)}</span>
                 </p>
-                {atrasada(o) && (
+                {o.vigente === false ? (
+                  <p className="text-xs font-semibold text-texto">Sin actualizar desde {leido(o.vistoUltimaVez, ahora)} · no cuenta para el mejor precio</p>
+                ) : atrasada(o) && (
                   <p className="text-xs font-semibold text-texto">Actualizado {leido(o.vistoUltimaVez, ahora)} · puede haber cambiado</p>
                 )}
                 {o.precioLista !== null && o.precioLista > o.precio && (
