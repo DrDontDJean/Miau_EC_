@@ -98,12 +98,17 @@ ok(r3.desactivadas === 1, `la lámpara falta en 2 corridas seguidas: se desactiv
 const hist = await q(`select h.precio, h.valido_hasta is null abierto from public.precio_historial h join public.oferta o on o.id=h.oferta_id where o.sku_tienda='100' and o.tienda_id='comandato' order by valido_desde`);
 ok(hist.length === 2 && hist[1].abierto, `historial SCD2 de la TV: ${hist.map(h => h.precio).join(' → ')}`);
 
-// Pausar una tienda saca sus ofertas del precio desde sin desactivarlas; reactivarla lo restaura.
+// Pausar una tienda saca sus ofertas del precio desde sin desactivarlas; reactivarla lo restaura. Desde la migración
+// 2900 no se recalcula en la misma sentencia (podían ser miles de productos): lo hace caducar_ofertas por lotes.
 const tvAhora = async () => uno(`select num_tiendas, precio_desde::float8 desde from public.producto where modelo = 'UN55U8000FPCZE'`);
 await q(`update public.tienda set estado = 'pausada' where id = 'comandato'`);
+const tvSinRepasar = await tvAhora();
+ok(tvSinRepasar.num_tiendas === 2, `pausar no recalcula los productos en la misma sentencia (${tvSinRepasar.num_tiendas} tiendas)`);
+await q(`select * from ingesta.caducar_ofertas(null, 1000)`);
 const tvPausa = await tvAhora();
 ok(tvPausa.num_tiendas === 1 && tvPausa.desde === 591.82, `tienda pausada: la TV queda en 1 tienda desde 591.82 (obtenido ${tvPausa.num_tiendas}, ${tvPausa.desde})`);
 await q(`update public.tienda set estado = 'activa' where id = 'comandato'`);
+await q(`select * from ingesta.caducar_ofertas(null, 1000)`);
 const tvVuelta = await tvAhora();
 ok(tvVuelta.num_tiendas === 2 && tvVuelta.desde === 45.13, `tienda reactivada: vuelve a 2 tiendas desde 45.13 (obtenido ${tvVuelta.num_tiendas}, ${tvVuelta.desde})`);
 
@@ -164,7 +169,9 @@ const typo = await q(`select titulo from public.buscar_productos('televisro sams
 const ruido = await q(`select titulo from public.buscar_productos('refrigeradora')`);
 ok(ruido.length === 0, "una palabra sin relación (refrigeradora) no devuelve resultados falsos");
 ok(typo.length >= 1, `con error de tipeo ('televisro samsun') responde por trigramas: ${typo.map(t => t.titulo).join(' | ')}`);
+await db.exec(`reset role`); // anon ya no lee tablas (migración 3100)
 const ofertaId = (await uno(`select id from public.oferta where tienda_id='novicompu' and sku_tienda='A1'`)).id;
+await db.exec(`set role anon`);
 const destino = (await uno(`select public.registrar_salida($1, 2, 'sesion-hash') url`, [ofertaId])).url;
 ok(destino === 'https://www.novicompu.com/A1/p?utm_source=decideaqui&utm_medium=cpc&utm_content=pos-2', `registrar_salida → ${destino}`);
 await prohibido(`select * from public.salida`, 'anon no puede leer la tabla de salidas');
@@ -187,9 +194,9 @@ const gin = await q(`select c.relname, c.reloptions from pg_index i join pg_clas
                      where i.indrelid = 'public.producto'::regclass and a.amname = 'gin' order by 1`);
 ok(gin.length === 3 && gin.every(g => (g.reloptions ?? []).includes('fastupdate=off')),
   `índices GIN de producto sin lista pendiente (fastupdate=off): ${gin.map(g => g.relname).join(', ')}`);
-const cubre = await q(`select pg_get_indexdef(indexrelid) def from pg_index where indexrelid = 'public.oferta_producto_cubre_idx'::regclass`);
+const cubre = await q(`select pg_get_indexdef(indexrelid) def from pg_index where indexrelid = 'public.oferta_producto_vigencia_idx'::regclass`);
 const tope = await q(`select prosrc ~ 'v_tope +constant int := 1000' as mil from pg_proc where proname = 'buscar_catalogo'`);
-ok(cubre.length === 1 && cubre[0].def.includes('INCLUDE (tienda_id, disponible)') && tope[0]?.mil,
+ok(cubre.length === 1 && cubre[0].def.includes('INCLUDE (tienda_id, disponible, visto_ultima_vez)') && tope[0]?.mil,
   `búsqueda con menos lecturas: índice de ofertas que cubre las facetas y tope de 1.000 candidatos (${JSON.stringify({ def: cubre[0]?.def, tope })})`);
 await db.exec(`reset role`);
 
@@ -422,6 +429,62 @@ ok(base0 === 0 && op1 === 1 && op2 === 0 && avisoOp.length === 1 && avisoOp[0].t
 const grande = await q(`select count(*)::int n from calidad.incidencia where regla_id = 'base_grande'`);
 ok(grande[0].n === 0, 'base pequeña: sin aviso base_grande');
 await q(`delete from ingesta.corrida where tienda_id = 'pycca' and iniciada_en > now()`);
+
+// Plan de corrida (migración 2900): umbrales en los datos, falla persistente, vigencia de ofertas y permisos.
+const params = await q(`select clave, valor from ingesta.parametro order by clave`);
+ok(JSON.stringify(params) === JSON.stringify([{ clave: 'corridas_para_pausar', valor: 3 }, { clave: 'dias_oferta_vigente', valor: 7 }]),
+  `ingesta.parametro con los umbrales del equipo: ${JSON.stringify(params)}`);
+const firmas = await q(`select pg_get_function_identity_arguments(p.oid) a from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+  where n.nspname = 'ingesta' and p.proname = 'cerrar_corrida'`);
+ok(firmas.length === 1 && firmas[0].a.endsWith('p_falla_persistente boolean'), `cerrar_corrida tiene una sola firma, con la falla persistente: ${JSON.stringify(firmas)}`);
+const vig = async (visto, sitemap, lectura) => (await uno(`select ingesta.oferta_vigente(now() - $1::interval, $2, now() - $3::interval, now() - interval '7 days') v`, [visto, sitemap, lectura])).v;
+ok(await vig('8 days', true, null) === false && await vig('8 days', true, '0 days') === true
+  && await vig('8 days', false, '0 days') === false && await vig('1 day', false, null) === true,
+  'oferta vigente: vista hace poco, o de una tienda sitemap leída hace poco');
+await db.exec(`set role anon`);
+let anonParametro = null;
+try { await q(`select * from ingesta.parametro`); } catch (e) { anonParametro = e.message; }
+let anonCaducar = null;
+try { await q(`select * from ingesta.caducar_ofertas()`); } catch (e) { anonCaducar = e.message; }
+await db.exec(`reset role`);
+ok(anonParametro !== null && anonCaducar !== null, 'anon no llega a ingesta.parametro ni a ingesta.caducar_ofertas');
+const caducadas = await uno(`select revisados, cambiados, ultimo from ingesta.caducar_ofertas(null, 2)`);
+ok(caducadas.revisados === 2 && Number.isInteger(caducadas.cambiados) && caducadas.ultimo,
+  `caducar_ofertas responde por lotes (${JSON.stringify(caducadas)})`);
+
+// Superficie pública (migración 3000): la web lee por funciones que devuelven solo lo que muestra.
+const tvId = (await uno(`select id from public.producto where modelo = 'UN55U8000FPCZE'`)).id;
+await db.exec(`set role anon`);
+const ficha = (await uno(`select public.ficha_producto($1) f`, [tvId])).f;
+const fichaNula = (await uno(`select public.ficha_producto(gen_random_uuid()) f`)).f;
+const tiendasPub = await q(`select * from public.tiendas_publicas()`);
+const destacados = await q(`select * from public.productos_destacados(100)`);
+await db.exec(`reset role`);
+const clavesOferta = Object.keys(ficha?.ofertas?.[0] ?? {}).sort().join(',');
+ok(ficha?.producto?.id === tvId && ficha.ofertas.length === 2 && ficha.historial.length >= 2 && fichaNula === null,
+  `anon lee la ficha por public.ficha_producto: ${ficha?.ofertas?.length} ofertas, ${ficha?.historial?.length} periodos; un id inexistente da null`);
+ok(clavesOferta === 'disponible,id,precio,precio_lista,tienda,tienda_id,titulo,vigente,visto_ultima_vez',
+  `la ficha no expone url, huella, precio_pendiente ni método de emparejamiento (${clavesOferta})`);
+ok(tiendasPub.length === 24 && Object.keys(tiendasPub[0]).sort().join(',') === 'id,nombre,origen,por_feed,ultima_lectura_ok',
+  `tiendas_publicas: ${tiendasPub.length} tiendas activas, sin plataforma, ritmo ni sitemap`);
+ok(destacados.length >= 1 && destacados.length <= 48 && destacados.every(d => d.num_tiendas > 1),
+  `productos_destacados: ${destacados.length} con más de una tienda, con tope de 48`);
+await q(`update public.tienda set estado = 'pausada' where id = 'novicompu'`);
+const fichaPausada = (await uno(`select public.ficha_producto($1) f`, [tvId])).f;
+await q(`update public.tienda set estado = 'activa' where id = 'novicompu'`);
+ok(fichaPausada.ofertas.length === 1 && fichaPausada.ofertas[0].tienda_id === 'comandato',
+  'la ficha no muestra ofertas de una tienda pausada');
+
+// Búsqueda solo con ofertas vigentes (migración 3050): una oferta sin ver en 8 días de una tienda de API no sale en la
+// tarjeta ni en las facetas.
+await q(`update public.oferta set visto_ultima_vez = now() - interval '8 days' where tienda_id = 'novicompu'`);
+await db.exec(`set role anon`);
+const sinVieja = (await uno(`select public.buscar_catalogo('televisor samsung') r`)).r;
+await db.exec(`reset role`);
+await q(`update public.oferta set visto_ultima_vez = now() where tienda_id = 'novicompu'`);
+const tvBusqueda = sinVieja.productos.find(p => p.id === tvId);
+ok(tvBusqueda && tvBusqueda.ofertas.every(o => o.tienda_id !== 'novicompu') && sinVieja.facetas.tiendas.every(t => t.id !== 'novicompu'),
+  `la búsqueda no muestra ni cuenta una oferta sin actualizar (${JSON.stringify(tvBusqueda?.ofertas.map(o => o.tienda_id))})`);
 
 // ROLAP.
 await db.exec(`select analitica.refrescar()`);
