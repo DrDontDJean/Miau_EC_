@@ -1,6 +1,7 @@
 // Una corrida (GLOSSARY): lectura completa del catálogo de una tienda, de principio a fin.
 import { validar, type Advertencia, type OfertaValida } from '@comparador/dominio';
 import type { Almacen, Lote, ResumenCorrida } from './almacen/postgres.ts';
+import { esFallaPersistente } from './falla.ts';
 import { permitido } from './robots.ts';
 import type { Fuente, TiendaIngesta } from './tipos.ts';
 
@@ -11,6 +12,13 @@ export type DependenciasCorrida = {
   leerRobots: () => Promise<string>;
   /** Para pruebas contra tiendas reales: corta tras N páginas y cierra como 'parcial'. */
   limitePaginas?: number;
+  /**
+   * Hora (ms) en que se acaba el presupuesto de tiempo de esta tienda. Al pasarla, la corrida carga la página que ya
+   * leyó, no pide la siguiente y cierra como 'parcial' sin desactivar nada (la próxima corrida sigue por lo más viejo).
+   */
+  fin?: number;
+  /** Reloj; por defecto Date.now. */
+  ahora?: () => number;
 };
 
 /** Ruta (con su query string) que la fuente pedirá a la tienda; es la que se comprueba contra robots.txt (ADR 0007). */
@@ -36,6 +44,7 @@ export function origenDeRobots(tienda: TiendaIngesta): string {
 }
 
 export async function ejecutarCorrida(tienda: TiendaIngesta, deps: DependenciasCorrida): Promise<ResumenCorrida> {
+  const ahora = deps.ahora ?? Date.now;
   const corrida = await deps.almacen.abrirCorrida(tienda.id);
   try {
     const ruta = rutaDeLectura(tienda);
@@ -83,16 +92,21 @@ export async function ejecutarCorrida(tienda: TiendaIngesta, deps: DependenciasC
       if (deps.limitePaginas !== undefined && paginas >= deps.limitePaginas) {
         return await deps.almacen.cerrar(corrida, 'parcial', `limitada a ${deps.limitePaginas} páginas`);
       }
+      if (deps.fin !== undefined && ahora() >= deps.fin) {
+        return await deps.almacen.cerrar(corrida, 'parcial', `se acabó el tiempo de la corrida tras ${paginas} páginas`);
+      }
     }
     // Fuentes sitemap: lo que salió del sitemap o la tienda retiró se desactiva aquí; el resto no se visita a diario.
     const reconciliacion = deps.fuente.reconciliar?.();
     if (reconciliacion) await deps.almacen.reconciliar(corrida, reconciliacion.vigentes, reconciliacion.retiradas);
     // Una fuente que no pudo cubrir todo el catálogo no debe desactivar lo que no leyó.
     const incompleta = deps.fuente.incompleta?.() ?? null;
-    if (incompleta) return await deps.almacen.cerrar(corrida, 'parcial', incompleta.slice(0, 500));
+    if (incompleta) {
+      return await deps.almacen.cerrar(corrida, 'parcial', incompleta.slice(0, 500), deps.fuente.formatoCambiado?.() ?? false);
+    }
     return await deps.almacen.cerrar(corrida, 'ok');
   } catch (e) {
     const mensaje = e instanceof Error ? e.message : String(e);
-    return await deps.almacen.cerrar(corrida, 'fallida', mensaje.slice(0, 500));
+    return await deps.almacen.cerrar(corrida, 'fallida', mensaje.slice(0, 500), esFallaPersistente(e));
   }
 }

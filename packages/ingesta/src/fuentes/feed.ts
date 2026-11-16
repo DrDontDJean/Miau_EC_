@@ -6,6 +6,7 @@ import { z } from 'zod';
 import type { OfertaCruda } from '@comparador/dominio';
 import type { Http } from '../http.ts';
 import type { Fuente, TiendaIngesta } from '../tipos.ts';
+import { errorHttp } from '../falla.ts';
 
 const LOTE = 500;
 
@@ -106,7 +107,7 @@ export function fuenteFeed(tienda: TiendaIngesta, http: Http): Fuente {
     async *leer() {
       if (!tienda.url_feed) throw new Error(`La tienda ${tienda.id} no tiene url_feed`);
       const { texto: cuerpo, status } = await http.texto(tienda.url_feed);
-      if (status !== 200) throw new Error(`HTTP ${status} al leer el feed de ${tienda.id}`);
+      if (status !== 200) throw errorHttp(status, `HTTP ${status} al leer el feed de ${tienda.id}`);
       const esJson = /^\s*[[{]/.test(cuerpo);
       const filas: Record<string, unknown>[] = esJson ? leerJson(cuerpo, tienda.id) : leerCsv(cuerpo);
       const columnas = new Set(filas.flatMap(f => Object.keys(f)));

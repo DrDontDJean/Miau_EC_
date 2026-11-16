@@ -22,6 +22,9 @@ export type ContextoFuente = {
   ultimasVisitas?: () => Promise<Map<string, string>>;
   /** Fuente 'sitemap': URLs de ofertas que se comparan con otras tiendas o reciben salidas, que se releen primero. */
   prioritarias?: () => Promise<Set<string>>;
+  /** true cuando se acabó el tiempo de la corrida (plan de corrida). Una fuente que puede pasar mucho rato sin
+   *  entregar una página (sitemap) lo consulta antes de cada petición; las demás cortan entre páginas. */
+  sinTiempo?: () => boolean;
 };
 
 /** Seam 1 de la ingesta: de dónde salen las ofertas. Una página por iteración. */
@@ -32,6 +35,8 @@ export interface Fuente {
    * Una corrida incompleta cierra como 'parcial' y no desactiva ofertas.
    */
   incompleta?(): string | null;
+  /** Después de leer: si la corrida quedó incompleta porque la tienda cambió el formato de sus datos (falla persistente). */
+  formatoCambiado?(): boolean;
   /**
    * Fuentes que no recorren todo el catálogo en cada corrida (sitemap): al terminar, las URLs que siguen
    * vigentes en el sitemap y las que la tienda ya no sirve (404 o 410). La corrida desactiva las ofertas

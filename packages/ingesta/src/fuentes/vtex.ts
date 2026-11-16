@@ -14,6 +14,7 @@ import type { OfertaCruda } from '@comparador/dominio';
 import type { Http } from '../http.ts';
 import { permitido } from '../robots.ts';
 import type { ContextoFuente, Fuente, TiendaIngesta } from '../tipos.ts';
+import { FallaPersistente } from '../falla.ts';
 
 export const TAM_PAGINA = 50;
 export const TOPE_VTEX = 2500;
@@ -99,7 +100,7 @@ export function fuenteVtex(tienda: TiendaIngesta, http: Http, contexto: Contexto
   async function pedir(fq: string | null, desde: number, hasta: number, orden?: string) {
     const { datos, cabeceras } = await http.json<unknown>(tienda.origen + rutaBusqueda(fq, desde, hasta, orden));
     const productos = z.array(Producto).safeParse(datos);
-    if (!productos.success) throw new Error(`Forma inesperada en VTEX (${tienda.id}): ${productos.error.issues[0]?.message}`);
+    if (!productos.success) throw new FallaPersistente('formato', `Forma inesperada en VTEX (${tienda.id}): ${productos.error.issues[0]?.message}`);
     const total = Number(/\/(\d+)$/.exec(cabeceras.get('resources') ?? '')?.[1] ?? productos.data.length);
     return { productos: productos.data, total };
   }

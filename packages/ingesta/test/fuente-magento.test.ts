@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { fuentePara } from '../src/index.ts';
+import { FallaPersistente, fuentePara } from '../src/index.ts';
 import { fetchFalso, fixture, tienda, todas } from './apoyo.ts';
 
 const pintulac = tienda({ id: 'pintulac', nombre: 'Pintulac', origen: 'https://www.pintulac.com.ec', plataforma: 'magento' });
@@ -58,10 +58,13 @@ describe('fuente Magento', () => {
     expect(paginas[0]!.map(o => o.disponible)).toEqual([false, null]);
   });
 
-  it('un error GraphQL con HTTP 200 hace fallar la corrida con el mensaje de la tienda', async () => {
-    await expect(leer(servidor({ items: [], errores: [{ message: 'Field "products" argument "search" is invalid' }] })))
-      .rejects.toThrow(/Magento \(pintulac\) rechazó la consulta: Field "products"/);
-    await expect(leer(servidor({ items: [], sinDatos: true }))).rejects.toThrow(/respondió sin datos de productos/);
+  it('un error GraphQL con HTTP 200 hace fallar la corrida con el mensaje de la tienda, como cambio de formato', async () => {
+    const rechazo = await leer(servidor({ items: [], errores: [{ message: 'Field "products" argument "search" is invalid' }] })).catch(e => e);
+    expect(rechazo).toBeInstanceOf(FallaPersistente);
+    expect(rechazo.message).toMatch(/Magento \(pintulac\) rechazó la consulta: Field "products"/);
+    const vacio = await leer(servidor({ items: [], sinDatos: true })).catch(e => e);
+    expect(vacio).toBeInstanceOf(FallaPersistente);
+    expect(vacio.message).toMatch(/respondió sin datos de productos/);
   });
 
   it('un cambio pequeño del total mientras se lee no cuenta: el catálogo se mueve durante la lectura', async () => {

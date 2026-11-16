@@ -6,6 +6,7 @@ import type { OfertaCruda } from '@comparador/dominio';
 import type { Http } from '../http.ts';
 import { permitido } from '../robots.ts';
 import type { ContextoFuente, Fuente, TiendaIngesta } from '../tipos.ts';
+import { FallaPersistente } from '../falla.ts';
 
 const POR_PAGINA = 250;
 const MAX_PAGINAS = 1000;
@@ -60,7 +61,7 @@ export function fuenteShopify(tienda: TiendaIngesta, http: Http, contexto: Conte
     }
     const { datos } = await http.json<unknown>(`${tienda.origen}/meta.json`);
     const meta = Meta.safeParse(datos);
-    if (!meta.success) throw new Error(`Forma inesperada en Shopify (${tienda.id}): /meta.json sin moneda`);
+    if (!meta.success) throw new FallaPersistente('formato', `Forma inesperada en Shopify (${tienda.id}): /meta.json sin moneda`);
     return meta.data.currency.toUpperCase();
   }
 
@@ -73,7 +74,7 @@ export function fuenteShopify(tienda: TiendaIngesta, http: Http, contexto: Conte
       for (let pagina = 1; pagina <= MAX_PAGINAS; pagina++) {
         const { datos } = await http.json<unknown>(`${tienda.origen}/products.json?limit=${POR_PAGINA}&page=${pagina}`);
         const r = Pagina.safeParse(datos);
-        if (!r.success) throw new Error(`Forma inesperada en Shopify (${tienda.id}): ${r.error.issues[0]?.message}`);
+        if (!r.success) throw new FallaPersistente('formato', `Forma inesperada en Shopify (${tienda.id}): ${r.error.issues[0]?.message}`);
         const productos = r.data.products;
         if (!productos.length) return;
         // Shopify puede limitar el parámetro page y repetir la última página disponible.

@@ -1,5 +1,6 @@
 // Cliente HTTP cortés: identifica al comparador, respeta un ritmo máximo por tienda
 // y reintenta con espera ante 429 o errores 5xx (respetando Retry-After, hasta un máximo razonable).
+import { errorHttp, FallaPersistente } from './falla.ts';
 
 export const AGENTE = 'DecideAqui/0.1 (proyecto universitario)';
 
@@ -74,8 +75,15 @@ export function crearHttp(o: OpcionesHttp = {}): Http {
   return {
     async json<T>(url: string) {
       const r = await pedir(url, ACCEPT_JSON);
-      if (r.status !== 200 && r.status !== 206) throw new Error(`HTTP ${r.status} en ${url}`);
-      return { datos: (await r.json()) as T, cabeceras: r.headers };
+      if (r.status !== 200 && r.status !== 206) throw errorHttp(r.status, `HTTP ${r.status} en ${url}`);
+      let datos: T;
+      try { datos = (await r.json()) as T; } catch (e) {
+        // Con 200 y sin JSON (la página de la tienda en lugar de su API): se repetirá cada día, no es pasajero.
+        // Un corte de red o un timeout al leer el cuerpo sí lo es.
+        if (e instanceof SyntaxError) throw new FallaPersistente('formato', `${url} no respondió JSON: puede haber cambiado su formato`);
+        throw e;
+      }
+      return { datos, cabeceras: r.headers };
     },
     async texto(url: string) {
       const r = await pedir(url, ACCEPT_PAGINA);

@@ -5,6 +5,7 @@ import { z } from 'zod';
 import type { OfertaCruda } from '@comparador/dominio';
 import type { Http } from '../http.ts';
 import type { Fuente, TiendaIngesta } from '../tipos.ts';
+import { FallaPersistente } from '../falla.ts';
 
 const POR_PAGINA = 100;
 const TOLERANCIA = 0.99;   // menos del 1 % de diferencia con el total declarado no cuenta
@@ -68,9 +69,10 @@ export function fuenteMagento(tienda: TiendaIngesta, http: Http): Fuente {
       for (let pagina = 1; pagina <= paginas; pagina++) {
         const { datos } = await http.json<unknown>(`${tienda.origen}/graphql?query=${encodeURIComponent(consulta(pagina))}`);
         const r = Respuesta.safeParse(datos);
-        if (!r.success) throw new Error(`Forma inesperada en Magento (${tienda.id}): ${r.error.issues[0]?.message}`);
-        if (r.data.errors?.length) throw new Error(`Magento (${tienda.id}) rechazó la consulta: ${r.data.errors[0]!.message.slice(0, 200)}`);
-        if (!r.data.data) throw new Error(`Magento (${tienda.id}) respondió sin datos de productos`);
+        if (!r.success) throw new FallaPersistente('formato', `Forma inesperada en Magento (${tienda.id}): ${r.error.issues[0]?.message}`);
+        // La consulta es fija: si la tienda la rechaza o no devuelve productos, cambió su esquema.
+        if (r.data.errors?.length) throw new FallaPersistente('formato', `Magento (${tienda.id}) rechazó la consulta: ${r.data.errors[0]!.message.slice(0, 200)}`);
+        if (!r.data.data) throw new FallaPersistente('formato', `Magento (${tienda.id}) respondió sin datos de productos`);
         const { total_count: total, items } = r.data.data.products;
         if (totalInicial === null) { totalInicial = total; paginas = Math.ceil(total / POR_PAGINA); }
         // Una página que no es la última debe venir llena. La última puede traer menos si el catálogo cambió.

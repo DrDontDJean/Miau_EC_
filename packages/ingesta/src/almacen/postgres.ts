@@ -27,7 +27,8 @@ export type Lote = {
 export interface Almacen {
   abrirCorrida(tiendaId: string): Promise<number>;
   cargar(corridaId: number, lote: Lote): Promise<void>;
-  cerrar(corridaId: number, estado: EstadoCorrida, error?: string): Promise<ResumenCorrida>;
+  /** `fallaPersistente`: bloqueo o cambio de formato (packages/ingesta/src/falla.ts); varias seguidas pausan la tienda. */
+  cerrar(corridaId: number, estado: EstadoCorrida, error?: string, fallaPersistente?: boolean): Promise<ResumenCorrida>;
   /** Fuentes sitemap: desactiva las ofertas que ya no están en el sitemap o que la tienda retiró. */
   reconciliar(corridaId: number, vigentes: string[], retiradas: string[]): Promise<number>;
 }
@@ -56,10 +57,10 @@ export function almacenPostgres(ejecutar: Ejecutar): Almacen {
         [corridaId, vigentes, retiradas]);
       return Number(fila!.n);
     },
-    async cerrar(corridaId, estado, error) {
+    async cerrar(corridaId, estado, error, fallaPersistente = false) {
       const [c] = await ejecutar(
-        'select * from ingesta.cerrar_corrida($1::bigint, $2::ingesta.estado_corrida, $3::text)',
-        [corridaId, estado, error ?? null]);
+        'select * from ingesta.cerrar_corrida($1::bigint, $2::ingesta.estado_corrida, $3::text, $4::boolean)',
+        [corridaId, estado, error ?? null, fallaPersistente]);
       const n = (k: string) => Number(c![k] ?? 0);
       return {
         corrida_id: n('id'), tienda_id: String(c!.tienda_id), estado: c!.estado as ResumenCorrida['estado'],

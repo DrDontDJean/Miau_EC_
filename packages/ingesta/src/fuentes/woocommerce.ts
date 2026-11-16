@@ -4,6 +4,7 @@ import { z } from 'zod';
 import { decodificarEntidades, type OfertaCruda } from '@comparador/dominio';
 import type { Http } from '../http.ts';
 import type { Fuente, TiendaIngesta } from '../tipos.ts';
+import { FallaPersistente } from '../falla.ts';
 
 const POR_PAGINA = 100;
 
@@ -51,7 +52,7 @@ export function fuenteWoocommerce(tienda: TiendaIngesta, http: Http): Fuente {
         const { datos, cabeceras } = await http.json<unknown>(
           `${tienda.origen}/wp-json/wc/store/v1/products?page=${pagina}&per_page=${POR_PAGINA}`);
         const productos = z.array(Producto).safeParse(datos);
-        if (!productos.success) throw new Error(`Forma inesperada en WooCommerce (${tienda.id}): ${productos.error.issues[0]?.message}`);
+        if (!productos.success) throw new FallaPersistente('formato', `Forma inesperada en WooCommerce (${tienda.id}): ${productos.error.issues[0]?.message}`);
         totalPaginas = Number(cabeceras.get('x-wp-totalpages') ?? totalPaginas);
         if (productos.data.length) yield productos.data.map(aOferta);
       }

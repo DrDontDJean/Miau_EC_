@@ -17,11 +17,13 @@ concurrency: ingesta   # nunca dos corridas a la vez
 jobs:
   corrida:
     runs-on: ubuntu-latest
-    # Las tiendas corren en paralelo; la más larga es una fuente sitemap con su presupuesto completo
-    # (2500 páginas a 1 por segundo: unos 42 minutos), o Kywi (unos 11 minutos).
+    # Las tiendas corren en paralelo, cada una a su ritmo. El plan de corrida (packages/ingesta/src/plan.ts) corta la
+    # lectura a los PRESUPUESTO_MINUTOS: cada tienda carga lo leído y cierra 'parcial'. Los 10 minutos que quedan hasta
+    # timeout-minutes cubren npm ci, la clasificación, la vigencia de ofertas y los avisos.
     timeout-minutes: 90
     env:
       DATABASE_URL: ${{ secrets.DATABASE_URL }}
+      PRESUPUESTO_MINUTOS: '80'
       TIENDA: ${{ inputs.tienda }}
       LIMITE_PAGINAS: ${{ inputs.limite_paginas }}
     steps:

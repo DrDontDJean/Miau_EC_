@@ -12,6 +12,9 @@ export { permitido } from './robots.ts';
 export { ejecutarCorrida, origenDeRobots, rutaDeLectura, type DependenciasCorrida } from './corrida.ts';
 export { almacenPostgres, type Almacen, type Ejecutar, type ResumenCorrida } from './almacen/postgres.ts';
 export { crearHttp, AGENTE } from './http.ts';
+export { FallaPersistente, esFallaPersistente, errorHttp, type TipoFalla } from './falla.ts';
+export { caducarOfertas } from './vigencia.ts';
+export { correrPlan, duracion, lineaResumen, ordenDeTiendas, type OpcionesPlan, type ResultadoTienda, type TiendaPlan } from './plan.ts';
 export type { ContextoFuente, Fuente, TiendaIngesta } from './tipos.ts';
 
 /** La fuente adecuada para la plataforma de la tienda, con su propio ritmo de peticiones. */

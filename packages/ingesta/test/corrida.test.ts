@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { OfertaCruda } from '@comparador/dominio';
-import { almacenPostgres, ejecutarCorrida, origenDeRobots, rutaDeLectura, type Fuente } from '../src/index.ts';
+import { almacenPostgres, caducarOfertas, ejecutarCorrida, origenDeRobots, rutaDeLectura, type Fuente } from '../src/index.ts';
 import { baseDePrueba } from './base-pglite.ts';
 import { tienda } from './apoyo.ts';
 
@@ -115,6 +115,10 @@ describe('ejecutarCorrida', () => {
       fuente: fuenteDe(), almacen, leerRobots: async () => 'User-agent: *\nDisallow: /*?',
     });
     expect(r.estado).toBe('sin_permiso');
+    // La búsqueda deja de mostrar su oferta al momento; el precio desde se recalcula al repasar la vigencia, al final
+    // de la corrida (migración 2900: no se recalcula toda la tienda dentro de cerrar_corrida).
+    expect(await ejecutar(consulta)).toEqual([{ n: 2, desde: 400, visibles: 1 }]);
+    expect(await caducarOfertas(ejecutar)).toBe(1);
     expect(await ejecutar(consulta)).toEqual([{ n: 1, desde: 500, visibles: 1 }]);
     // Las ofertas no se desactivan: vuelven si la tienda recupera el permiso.
     expect(await ejecutar(`select activa from public.oferta where tienda_id = 'comandato'`)).toEqual([{ activa: true }]);

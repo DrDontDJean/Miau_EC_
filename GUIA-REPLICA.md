@@ -262,7 +262,7 @@ gh workflow run ingesta.yml
 
 También se puede correr en local con `npm run ingesta` (usa tu `.env`). Antes de la corrida completa, lanza **una tienda a la vez**
 con `tienda` y `limite_paginas: 2` y revisa `calidad.resumen_corrida` (porcentaje de válidas, incidencias y cuarentena).
-Una tienda que falle se pausa con `update public.tienda set estado = 'pausada' where id = '…'`.
+Una tienda que falle se pausa con `update public.tienda set estado = 'pausada' where id = '…'`. Desde el plan de corrida (migración 2900) también se pausa sola tras 3 corridas seguidas con bloqueo o cambio de formato. Sus ofertas desaparecen de la ficha y de la búsqueda al momento; el precio desde de sus productos se recalcula en la corrida siguiente o, para que sea inmediato, repitiendo `select * from ingesta.caducar_ofertas(<último id o null>, 1000)` hasta que `revisados` sea menor que 1000.
 
 La corrida completa tarda hasta una hora (las tiendas corren en paralelo y la más larga es una tienda leída por sitemap
 con su presupuesto completo) y carga más de 100.000 ofertas. Volumen aproximado (nov 2026):

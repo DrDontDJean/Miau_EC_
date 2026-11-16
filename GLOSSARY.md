@@ -60,6 +60,22 @@ _Avoid_: snapshots, log de precios
 Una lectura completa del catálogo de una tienda, de principio a fin, con su resultado.
 _Avoid_: job, crawl, sync, ejecución
 
+**Plan de corrida**:
+Orden y presupuesto de tiempo de la corrida diaria. Primero van las tiendas con la lectura correcta más vieja; todas comparten el mismo fin, y al pasarlo cada una carga lo que leyó y cierra como parcial.
+_Avoid_: scheduler, cola, orquestador
+
+**Lectura correcta**:
+Corrida que leyó la tienda sin falla persistente, completa (ok) o cortada (parcial). Su fecha es la que ve el comprador como "Precios actualizados".
+_Avoid_: última sincronización, último éxito
+
+**Falla persistente**:
+Fallo de una corrida que no se corrige solo al reintentar: la tienda bloquea la lectura (401 o 403) o cambió el formato de sus datos. Tras varias corridas seguidas con una, la tienda se pausa sola; un error pasajero (5xx, tiempo agotado, red) no cuenta.
+_Avoid_: error grave, error fatal, bloqueo
+
+**Oferta vigente**:
+Oferta vista en los últimos días (7, en `ingesta.parametro`) o, si la tienda es sitemap, de una tienda con una lectura correcta en ese plazo. Solo las vigentes cuentan para el precio desde y para el precio de la ficha; las demás se muestran como "sin actualizar".
+_Avoid_: oferta activa (eso es otra cosa: que la tienda la sigue publicando), oferta fresca
+
 **Agotada**:
 Oferta que la tienda publica sin stock y sin precio. No es un fallo: se muestra como "Agotado" con su último precio conocido y no cuenta para el precio desde. Si nunca se vio con precio, no se publica.
 _Avoid_: sin precio, descontinuada, rota

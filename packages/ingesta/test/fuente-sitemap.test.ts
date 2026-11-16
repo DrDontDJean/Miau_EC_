@@ -275,6 +275,36 @@ describe('fuente sitemap', () => {
     expect(fuente.incompleta?.()).toBeNull();
   });
 
+  it('cuando se acaba el tiempo de la corrida deja de pedir páginas, entrega lo leído y se declara incompleta', async () => {
+    // Fybeca: casi ninguna página trae datos, así que la fuente rara vez llena un lote y la corrida no podía cortar.
+    const slugs = Array.from({ length: 10 }, (_, i) => `p${i}`);
+    const srv = servidor({
+      '/sitemap.xml': urlset(...slugs.map(s => `${ORIGEN}/${s}-x/p`)),
+      ...Object.fromEntries(slugs.map(s => [`/${s}-x/p`, pagina(s)])),
+    });
+    let consultas = 0;
+    // Una consulta antes del sitemap y una antes de cada página: hay tiempo para 3 páginas.
+    const { fuente, ofertas } = await leer(srv, crecos, { sinTiempo: () => ++consultas > 4 });
+    expect(ofertas).toHaveLength(3);
+    expect(pedidas(srv).filter(r => r.endsWith('-x/p'))).toHaveLength(3);
+    expect(fuente.incompleta?.()).toBe('se acabó el tiempo de la corrida tras 3 de 10 páginas de crecos');
+    expect(fuente.formatoCambiado?.()).toBe(false);
+    expect(fuente.reconciliar?.()?.vigentes).toHaveLength(10); // el sitemap se leyó entero: se puede reconciliar
+  });
+
+  it('si el tiempo se acaba mientras lee los sitemaps, no reconcilia contra una lista a medias', async () => {
+    const srv = servidor({
+      '/sitemap.xml': indice(`${ORIGEN}/sitemap/product-0.xml`, `${ORIGEN}/sitemap/product-1.xml`),
+      '/sitemap/product-0.xml': urlset(`${ORIGEN}/a-p1/p`), '/sitemap/product-1.xml': urlset(`${ORIGEN}/b-p2/p`),
+      '/a-p1/p': pagina('a'), '/b-p2/p': pagina('b'),
+    });
+    let consultas = 0;
+    const { fuente, ofertas } = await leer(srv, crecos, { sinTiempo: () => ++consultas > 2 });
+    expect(ofertas).toHaveLength(0);
+    expect(fuente.incompleta?.()).toMatch(/se acabó el tiempo de la corrida mientras leía los sitemaps de crecos/);
+    expect(fuente.reconciliar?.()).toBeNull();
+  });
+
   it('una página que da 404 o 410 se anota como retirada y no se carga', async () => {
     const srv = servidor({
       '/sitemap.xml': urlset(`${ORIGEN}/a-p1/p`, `${ORIGEN}/b-p2/p`, `${ORIGEN}/c-p3/p`),

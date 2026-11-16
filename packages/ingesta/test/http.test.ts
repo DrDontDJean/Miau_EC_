@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { crearHttp } from '../src/http.ts';
+import { FallaPersistente } from '../src/falla.ts';
 
 /** Una respuesta que entrega su cuerpo en trozos y cuenta cuántos llegaron a leerse. */
 function cuerpoEnTrozos(trozos: string[], estado = { leidos: 0 }, status = 200) {
@@ -29,6 +30,24 @@ describe('crearHttp', () => {
     await http.inicio('https://t.example/ficha', () => true, 1000);
     expect(accept[0]).toMatch(/^application\/json/);
     expect(accept.slice(1).every(a => a?.startsWith('text/html'))).toBe(true);
+  });
+
+  it('una API que responde HTML con 200 (la tienda la retiró) es un cambio de formato, no un error pasajero', async () => {
+    const fetchFalso = (async () => new Response('<!doctype html><html>Tienda</html>', { status: 200 })) as typeof fetch;
+    const http = crearHttp({ fetch: fetchFalso, esperar: async () => {} });
+    const e = await http.json('https://t.example/api/productos').catch(x => x);
+    expect(e).toBeInstanceOf(FallaPersistente);
+    expect(e.tipo).toBe('formato');
+    expect(e.message).toBe('https://t.example/api/productos no respondió JSON: puede haber cambiado su formato');
+  });
+
+  it('un corte al leer el cuerpo del JSON sigue siendo un error pasajero', async () => {
+    const cuerpo = new ReadableStream({ pull(c) { c.error(new TypeError('terminated')); } });
+    const fetchFalso = (async () => new Response(cuerpo, { status: 200 })) as typeof fetch;
+    const http = crearHttp({ fetch: fetchFalso, esperar: async () => {} });
+    const e = await http.json('https://t.example/api').catch(x => x);
+    expect(e).not.toBeInstanceOf(FallaPersistente);
+    expect(e).toBeInstanceOf(TypeError);
   });
 
   it('una tienda que pide esperar más de 2 minutos corta la lectura en vez de esperar horas', async () => {

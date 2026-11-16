@@ -13,6 +13,7 @@ import { decodificarEntidades, type OfertaCruda } from '@comparador/dominio';
 import type { Http } from '../http.ts';
 import { permitido } from '../robots.ts';
 import type { ContextoFuente, Fuente, TiendaIngesta } from '../tipos.ts';
+import { FallaPersistente, errorHttp } from '../falla.ts';
 
 const LOTE = 50;
 // De cada página solo se lee el principio, hasta que aparece el JSON-LD del producto o se llega a este tope.
@@ -231,14 +232,16 @@ export function extraerProducto(html: string): ProductoPagina | null {
 export function fuenteSitemap(tienda: TiendaIngesta, http: Http, contexto: ContextoFuente = {}): Fuente {
   const presupuesto = tienda.paginas_por_corrida ?? 2500;
   let motivo: string | null = null;
+  let formato = false; // la incompleta se debe a un cambio de formato (falla persistente)
   let vigentes: string[] | null = null;
   const retiradas: string[] = [];
 
   return {
     incompleta: () => motivo,
+    formatoCambiado: () => formato,
     reconciliar: () => (vigentes ? { vigentes, retiradas: [...retiradas] } : null),
     async *leer() {
-      motivo = null; vigentes = null; retiradas.length = 0;
+      motivo = null; formato = false; vigentes = null; retiradas.length = 0;
       if (!tienda.patron_producto) throw new Error(`La tienda ${tienda.id} no tiene patron_producto`);
       const patron = new RegExp(tienda.patron_producto);
       const origen = new URL(tienda.origen).origin;
@@ -250,11 +253,11 @@ export function fuenteSitemap(tienda: TiendaIngesta, http: Http, contexto: Conte
         if (!rutaPermitida(u)) throw new Error(`El robots.txt de ${tienda.id} prohíbe el sitemap ${u.pathname}`);
         if (/\.gz$/i.test(u.pathname)) {
           const { datos, status } = await http.binario(url);
-          if (status !== 200) throw new Error(`HTTP ${status} al leer el sitemap ${url}`);
+          if (status !== 200) throw errorHttp(status, `HTTP ${status} al leer el sitemap ${url}`);
           return gunzipSync(datos).toString('utf8');
         }
         const { texto: cuerpo, status } = await http.texto(url);
-        if (status !== 200) throw new Error(`HTTP ${status} al leer el sitemap ${url}`);
+        if (status !== 200) throw errorHttp(status, `HTTP ${status} al leer el sitemap ${url}`);
         return cuerpo;
       }
 
@@ -267,6 +270,11 @@ export function fuenteSitemap(tienda: TiendaIngesta, http: Http, contexto: Conte
       while (pendientes.length) {
         const { url, nivel } = pendientes.shift()!;
         if (leidos.has(url)) continue;
+        // Sin la lista completa no se reconcilia: lo no listado se desactivaría.
+        if (contexto.sinTiempo?.()) {
+          motivo = `se acabó el tiempo de la corrida mientras leía los sitemaps de ${tienda.id} (${leidos.size} leídos)`;
+          return;
+        }
         if (leidos.size >= MAX_SITEMAPS) throw new Error(`El sitemap de ${tienda.id} tiene más de ${MAX_SITEMAPS} archivos`);
         leidos.add(url);
         const { indice, entradas } = analizarSitemap(await leerMapa(url));
@@ -283,20 +291,21 @@ export function fuenteSitemap(tienda: TiendaIngesta, http: Http, contexto: Conte
         }
       }
       // Sin URLs no hay nada que reconciliar: desactivaría todo el catálogo por un sitemap vacío o mal leído.
-      if (!productos.size) throw new Error(`El sitemap de ${tienda.id} no tiene URLs de producto que cumplan ${tienda.patron_producto}`);
+      if (!productos.size) throw new FallaPersistente('formato', `El sitemap de ${tienda.id} no tiene URLs de producto que cumplan ${tienda.patron_producto}`);
 
       const elegidas = elegirPaginas(
         productos, contexto.ultimasVisitas ? await contexto.ultimasVisitas() : new Map(), presupuesto,
         { prioritarias: contexto.prioritarias ? await contexto.prioritarias() : new Set() });
       let lote: OfertaCruda[] = [];
-      let leidas = 0, sinDatos = 0, erroresSeguidos = 0;
+      let leidas = 0, sinDatos = 0, erroresSeguidos = 0, cortada = false;
       for (const url of elegidas) {
+        if (contexto.sinTiempo?.()) { cortada = true; break; }
         const { texto: pagina, status } = await http.inicio(url, tieneProducto, MAX_BYTES_PAGINA);
         leidas++;
         if (status === 404 || status === 410) { retiradas.push(url); erroresSeguidos = 0; continue; }
         if (status !== 200) {
           // 403, 429 repetido, 5xx: no se insiste ni se evade. Una racha de errores detiene la lectura.
-          if (++erroresSeguidos >= ERRORES_SEGUIDOS) throw new Error(`HTTP ${status} repetido en ${tienda.id}: se detiene la lectura`);
+          if (++erroresSeguidos >= ERRORES_SEGUIDOS) throw errorHttp(status, `HTTP ${status} repetido en ${tienda.id}: se detiene la lectura`);
           sinDatos++;
           continue;
         }
@@ -323,6 +332,9 @@ export function fuenteSitemap(tienda: TiendaIngesta, http: Http, contexto: Conte
       vigentes = [...productos.keys()];
       if (leidas >= 20 && sinDatos / leidas > MAX_SIN_DATOS) {
         motivo = `${sinDatos} de ${leidas} páginas de ${tienda.id} no trajeron datos de producto: puede haber cambiado su formato`;
+        formato = true;
+      } else if (cortada) {
+        motivo = `se acabó el tiempo de la corrida tras ${leidas} de ${elegidas.length} páginas de ${tienda.id}`;
       }
     },
   };

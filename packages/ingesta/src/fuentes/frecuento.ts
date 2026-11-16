@@ -12,6 +12,7 @@ import { z } from 'zod';
 import type { OfertaCruda } from '@comparador/dominio';
 import type { Http } from '../http.ts';
 import type { Fuente, TiendaIngesta } from '../tipos.ts';
+import { FallaPersistente } from '../falla.ts';
 
 const POR_PAGINA = 500;
 const TOLERANCIA = 0.99;   // el catálogo cambia mientras se lee: menos del 1 % de diferencia no cuenta
@@ -66,7 +67,7 @@ export function fuenteFrecuento(tienda: TiendaIngesta, http: Http): Fuente {
       for (let pagina = 1; pagina <= paginas; pagina++) {
         const { datos } = await http.json<unknown>(`${api}/products/?limit=${POR_PAGINA}&page=${pagina}`);
         const r = Pagina.safeParse(datos);
-        if (!r.success) throw new Error(`Forma inesperada en la API de ${tienda.id}: ${r.error.issues[0]?.message}`);
+        if (!r.success) throw new FallaPersistente('formato', `Forma inesperada en la API de ${tienda.id}: ${r.error.issues[0]?.message}`);
         if (pagina === 1) { declarado = r.data.count; paginas = r.data.pages; }
         leidos += r.data.results.length;
         if (r.data.results.length) yield r.data.results.map(aOferta);
