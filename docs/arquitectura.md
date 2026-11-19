@@ -202,9 +202,9 @@ Migraciones en [supabase/migrations](../supabase/migrations/):
 
 Seguridad:
 
-- La web pública usa la clave publicable. Solo puede leer tiendas activas, productos con ofertas, ofertas activas e historial.
+- La web pública usa la clave publicable y no lee tablas: llama funciones que devuelven solo lo que muestra (`buscar_catalogo`, `sugerir_busqueda`, `quizas_buscaba`, `tiendas_publicas`, `productos_destacados`, `ficha_producto` y `registrar_salida`). Ninguna devuelve la URL directa de una oferta, la huella, el precio pendiente ni la configuración de lectura de las tiendas (migraciones 3000 y 3100).
 - Las salidas solo se escriben con `registrar_salida`, que toma la URL de la base y comprueba que sea del dominio de la tienda. Así `/ir` no puede usarse como redirección abierta.
-- El proyecto de Supabase se crea sin "Automatically expose new tables" y con "Enable automatic RLS". Cada permiso de `anon` se concede a mano en la migración 0400: solo SELECT en las tablas públicas de lectura y EXECUTE en `buscar_productos` y `registrar_salida`. Las funciones internas tienen EXECUTE revocado.
+- El proyecto de Supabase se crea sin "Automatically expose new tables" y con "Enable automatic RLS". Cada permiso de `anon` se concede a mano: desde la migración 3100, solo EXECUTE en las funciones de la web; el SELECT sobre las tablas que daba la 0400 se retiró. Las políticas de RLS se mantienen por si alguien vuelve a darlo por error. Las funciones internas tienen EXECUTE revocado.
 - Los esquemas `ingesta`, `calidad` y `analitica` no son accesibles con las claves de API. El worker entra con la cadena de conexión de Postgres.
 
 Tamaño estimado en el primer año: unos 100 MB entre ofertas e índices, menos de 200 MB de historial e incidencias de calidad con 90 días de retención. Cabe en el plan gratuito, pero ojo: un proyecto gratuito se pausa tras una semana sin actividad. La ingesta diaria lo mantiene activo.

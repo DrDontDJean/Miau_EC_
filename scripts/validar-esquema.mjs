@@ -486,6 +486,21 @@ const tvBusqueda = sinVieja.productos.find(p => p.id === tvId);
 ok(tvBusqueda && tvBusqueda.ofertas.every(o => o.tienda_id !== 'novicompu') && sinVieja.facetas.tiendas.every(t => t.id !== 'novicompu'),
   `la búsqueda no muestra ni cuenta una oferta sin actualizar (${JSON.stringify(tvBusqueda?.ofertas.map(o => o.tienda_id))})`);
 
+// Superficie pública, paso B (migración 3100): anon ya no lee tablas; solo las funciones que usa la web.
+await db.exec(`set role anon`);
+const leeTabla = [];
+for (const t of ['tienda', 'categoria', 'producto', 'oferta', 'precio_historial', 'salida']) {
+  try { await q(`select 1 from public.${t} limit 1`); leeTabla.push(t); } catch { /* sin permiso: bien */ }
+}
+const usaWeb = [];
+for (const sql of [`select public.buscar_catalogo('televisor')`, `select public.sugerir_busqueda('sams')`, `select public.quizas_buscaba('televisr')`,
+  `select * from public.tiendas_publicas()`, `select * from public.productos_destacados()`, `select public.ficha_producto('${tvId}')`]) {
+  try { await q(sql); usaWeb.push(true); } catch (e) { usaWeb.push(`${sql}: ${e.message}`); }
+}
+await db.exec(`reset role`);
+ok(leeTabla.length === 0, `anon no lee ninguna tabla de public (lee: ${leeTabla.join(', ') || 'ninguna'})`);
+ok(usaWeb.every(x => x === true), `anon sí usa las 6 funciones de lectura de la web (${JSON.stringify(usaWeb.filter(x => x !== true))})`);
+
 // ROLAP.
 await db.exec(`select analitica.refrescar()`);
 const comp = await q(`select tienda_id, productos_compartidos, veces_mas_barata, pct_mas_barata from analitica.competitividad_tienda order by 1`);
