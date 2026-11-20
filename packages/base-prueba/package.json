@@ -1,0 +1,19 @@
+{
+  "name": "@comparador/base-prueba",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "PGlite tipo Supabase con todas las migraciones, para las pruebas de la base y de la ingesta.",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "test": "vitest run test/unidad",
+    "esquema": "vitest run test/esquema",
+    "typecheck": "tsc -p ."
+  },
+  "devDependencies": {
+    "@electric-sql/pglite": "^0.3.7",
+    "vitest": "^5.1.0"
+  }
+}

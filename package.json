@@ -8,7 +8,7 @@
   },
   "scripts": {
     "test": "npm run test --workspaces --if-present",
-    "validar:esquema": "node scripts/validar-esquema.mjs",
+    "validar:esquema": "npm run esquema --workspace @comparador/base-prueba",
     "prototipo": "npm start --workspace prototipo",
     "dev": "npm run dev --workspace apps/web",
     "ingesta": "npm run ingesta --workspace packages/ingesta",

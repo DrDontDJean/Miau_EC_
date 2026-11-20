@@ -8,9 +8,10 @@ Monorepo con npm workspaces (Node.js 24 o superior):
 
 | Carpeta | Qué es |
 |---|---|
-| `apps/web` | Web en Next.js 16 (App Router, Cache Components): inicio, `/buscar`, `/p/[id]` con historial de precios, `/tiendas`, `/api/buscar` e `/ir/[id]` |
+| `apps/web` | Web en Next.js 16 (App Router, Cache Components): inicio, `/buscar`, `/p/[id]` con historial de precios, `/tiendas`, `/api/buscar`, `/ir/[id]`, cuentas de usuario (`/cuenta`) y el panel de administración (`/admin`), ambos con Supabase Auth |
 | `packages/dominio` | Reglas puras: `validar` (calidad de datos) y `claveDeProducto` (EAN o código de modelo) |
 | `packages/ingesta` | Worker: fuentes VTEX, WooCommerce, Shopify, Magento, Frecuento, sitemap con datos estructurados y feed; robots.txt; `ejecutarCorrida` contra Supabase |
+| `packages/base-prueba` | `crearBase()`: Postgres en WebAssembly tipo Supabase con todas las migraciones, para las pruebas; y las suites de esquema |
 | `supabase/` | Migraciones (OLTP, ingesta y calidad, seguridad, ROLAP) y `seed.sql` |
 | `prototipo/` | Primera versión, que consultaba las tiendas en vivo en cada búsqueda |
 | `tests/carga/` | Pruebas k6 (humo, carga, estrés, pico), de ejecución manual |
@@ -18,7 +19,7 @@ Monorepo con npm workspaces (Node.js 24 o superior):
 ```bash
 npm install
 npm test                    # todas las pruebas: prototipo, dominio, ingesta (contra PGlite) y web
-npm run validar:esquema     # migraciones + escenario de ingesta en Postgres (PGlite)
+npm run validar:esquema     # suites de la base en Postgres (PGlite): migraciones, ingesta, búsqueda, seguridad, analítica
 npm run dev                 # web en http://localhost:3000 (lee las claves del .env de la raíz)
 npm run ingesta             # corrida de las tiendas activas y sin permiso (se revisan) contra DATABASE_URL
 LIMITE_PAGINAS=2 npm run ingesta   # corrida corta de prueba (cierra como 'parcial')

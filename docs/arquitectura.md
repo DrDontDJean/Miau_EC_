@@ -257,9 +257,10 @@ comparador-ecuador/
 ├── apps/web/              Next.js: /, /buscar, /p/[id], /tiendas, /ir, /api/buscar
 ├── packages/dominio/      validar, claveDeProducto, huella (puro, sin dependencias)
 ├── packages/ingesta/      ejecutarCorrida + adaptadores Fuente y Almacen
+├── packages/base-prueba/  PGlite tipo Supabase (roles, auth simulado, migraciones) y las suites de esquema
 ├── supabase/              migrations/, seed.sql, config.toml
 ├── tests/carga/           k6: humo, carga, estrés, pico
-├── scripts/               validar-esquema.mjs, wizard-configuracion.sh
+├── scripts/               revisar-rutas.mjs, sondeo-busqueda.mjs, wizard-configuracion.sh
 ├── docs/                  arquitectura.md, adr/
 └── .github/workflows/     ci, migraciones, ingesta, carga-k6
 ```
@@ -275,8 +276,10 @@ comparador-ecuador/
 | Nivel | Herramienta | Qué cubre | Estado |
 |---|---|---|---|
 | Unidad | node:test hoy, Vitest en los paquetes | Emparejamiento, normalización, redirector, reglas de calidad | 8/8 en el prototipo |
-| Base de datos | PGlite (`npm run validar:esquema`) | Migraciones, emparejamiento, saltos de precio, desactivación, corte de seguridad, cuarentena, RLS y permisos de anon, búsqueda con tildes y errores de tipeo, ROLAP | 34/34 |
+| Base de datos | PGlite (`npm run validar:esquema`: suites de Vitest en `packages/base-prueba/test/esquema`) | Migraciones; ingesta y calidad (emparejamiento, saltos de precio, desactivación, corte de seguridad, cuarentena, plan de corrida); búsqueda (tildes, errores de tipeo, relevancia, filtros, paginación, vigencia); seguridad (permisos de anon, superficie pública); ROLAP | 142/142, las 5 suites en paralelo |
 | Carga | k6 (`tests/carga`) | Humo, carga, estrés y pico sobre `/api/buscar` e `/ir` (sin seguir la redirección a tiendas) | 4/4 escenarios y 17/17 umbrales contra Vercel + Supabase (`pruebas/k6-vercel.txt`) |
+
+Todas las pruebas que necesitan Postgres arrancan la base con `crearBase()` de `@comparador/base-prueba`: es el único lugar con el entorno tipo Supabase (roles `anon`, `authenticated` y `service_role`, esquema `extensions`, sustituto de `unaccent` y un esquema `auth` simulado con `auth.users`, `auth.uid()` y `auth.role()`). `base.como('anon' | {usuario} | 'admin', fn)` ejecuta con ese rol y vuelve al dueño aunque `fn` falle.
 
 Umbrales de k6:
 

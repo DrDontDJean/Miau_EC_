@@ -13,7 +13,7 @@ export async function clasificarPendientes(ejecutar: Ejecutar, { lote = 5000, ma
   const r: ResumenClasificacion = { revisados: 0, conCategoria: 0, actualizados: 0 };
   while (r.revisados < maximo) {
     const filas = await ejecutar(
-      'select id::text as id, titulo from public.producto where atributos is null order by id limit $1', [lote]) as { id: string; titulo: string }[];
+      `select id::text, titulo from public.producto where atributos is null order by id limit $1`, [lote]) as { id: string; titulo: string }[];
     if (!filas.length) break;
     // Un título que rompa las reglas deja ese producto sin categoría ({}), sin detener la clasificación del resto.
     let fallidos = 0;

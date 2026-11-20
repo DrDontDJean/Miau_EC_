@@ -126,8 +126,8 @@ cd comparador-ecuador
 npm install
 
 # 3. Comprueba que todo funciona sin ninguna cuenta todavía
-npm test                  # 200 pruebas: prototipo 8, dominio 30, ingesta 144 (contra PGlite), web 18
-npm run validar:esquema   # aplica las 21 migraciones en Postgres-WASM y recorre un escenario: 75 comprobaciones ✔
+npm test                  # 375 pruebas: prototipo 8, base de prueba 9, dominio 127, ingesta 179 (contra PGlite), web 52
+npm run validar:esquema   # 5 suites en Postgres-WASM (migraciones, ingesta y calidad, búsqueda, seguridad, analítica): 142 pruebas
 ```
 
 Si alguna falla aquí, no sigas: revisa la versión de Node (`node -v` debe ser 24 o más).
@@ -523,7 +523,7 @@ Todos ocurrieron al construir el proyecto. Los del código ya están corregidos;
 
 ## 12. Lista final de verificación
 
-- [ ] `npm test`: 200 pruebas pasan · `npm run validar:esquema`: 75 ✔
+- [ ] `npm test`: 375 pruebas pasan · `npm run validar:esquema`: 142 pasan
 - [ ] `.env` creado por el wizard. `git status` no lo muestra
 - [ ] Secretos de GitHub: `DATABASE_URL` (y `VERCEL_AUTOMATION_BYPASS_SECRET` para k6)
 - [ ] Supabase: "Automatically expose new tables" desmarcado y "automatic RLS" activado

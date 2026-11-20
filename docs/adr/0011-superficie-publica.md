@@ -12,6 +12,6 @@ La migración 0400 daba a `anon` y `authenticated` `select` sobre tienda, catego
 
 ## Consequences
 
-- Cambiar lo que ve el público exige una migración, y su prueba en `validar-esquema` (las columnas de la ficha se comprueban una a una).
+- Cambiar lo que ve el público exige una migración, y su prueba en `packages/base-prueba/test/esquema/seguridad.test.ts` (las columnas de la ficha se comprueban una a una).
 - `ficha_producto` calcula la vigencia de cada oferta, así que `public.vigente` (columna calculada de la 2900) ya no hace falta y no se crea.
 - Un cliente externo que leyera tablas con la clave publicable deja de funcionar. No hay ninguno conocido.
