@@ -1,0 +1,19 @@
+import { redirect } from 'next/navigation';
+import { clienteServidor } from './supabase-servidor';
+
+export type UsuarioSesion = { id: string; correo: string };
+
+/** Usuario con sesión activa, o null si nadie entró. Lee la cookie de Supabase Auth. */
+export async function usuarioActual(): Promise<UsuarioSesion | null> {
+  const supabase = await clienteServidor();
+  const { data } = await supabase.auth.getUser();
+  if (!data.user?.email) return null;
+  return { id: data.user.id, correo: data.user.email };
+}
+
+/** Para páginas de /cuenta que exigen sesión: redirige a ingresar si no hay usuario. */
+export async function exigirSesion(): Promise<UsuarioSesion> {
+  const usuario = await usuarioActual();
+  if (!usuario) redirect('/cuenta/ingresar');
+  return usuario;
+}

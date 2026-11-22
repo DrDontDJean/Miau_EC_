@@ -3,6 +3,7 @@ import { Hanken_Grotesk } from 'next/font/google';
 import Link from 'next/link';
 import { Suspense } from 'react';
 import { Buscador, FormularioBusqueda, Pestanas } from '@/components/buscador';
+import { usuarioActual } from '@/lib/cuenta';
 import { tiendasActivas } from '@/lib/datos';
 import { diaCorto, horaCorta } from '@/lib/fechas';
 import { RAPIDAS } from '@/lib/rapidas';
@@ -40,6 +41,26 @@ async function FranjaHechos({ claseFondo }: { claseFondo: string }) {
   );
 }
 
+/** Lee la sesión de Supabase Auth: va en su propio Suspense para que el resto de la cabecera siga estática. */
+async function AccesoCuenta() {
+  const usuario = await usuarioActual();
+  if (usuario) {
+    return (
+      <Link href="/cuenta" className="flex min-h-11 items-center gap-2 font-semibold hover:underline">
+        <svg viewBox="0 0 24 24" aria-hidden="true" className="size-5 fill-none stroke-current" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round"><path d="M12 12a4 4 0 1 0 0-8a4 4 0 0 0 0 8M4 21a8 8 0 0 1 16 0" /></svg>
+        <span className="hidden sm:inline">{usuario.correo}</span>
+        <span className="sm:hidden">Mi cuenta</span>
+      </Link>
+    );
+  }
+  return (
+    <Link href="/cuenta/ingresar" className="flex min-h-11 items-center gap-2 font-semibold hover:underline">
+      <svg viewBox="0 0 24 24" aria-hidden="true" className="size-5 fill-none stroke-current" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round"><path d="M12 12a4 4 0 1 0 0-8a4 4 0 0 0 0 8M4 21a8 8 0 0 1 16 0" /></svg>
+      Ingresar
+    </Link>
+  );
+}
+
 export default function RootLayout({ children }: LayoutProps<'/'>) {
   return (
     <html lang="es-EC" className={`${fuente.variable} antialiased`}>
@@ -65,6 +86,9 @@ export default function RootLayout({ children }: LayoutProps<'/'>) {
                 <svg viewBox="0 0 24 24" aria-hidden="true" className="size-5 fill-none stroke-current" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round"><path d="M3 9l2-5h14l2 5M4 9v11h16V9M3 9h18M9 20v-6h6v6" /></svg>
                 Tiendas
               </Link>
+              <Suspense fallback={<span className="hidden min-h-11 items-center gap-2 font-semibold md:flex">Ingresar</span>}>
+                <AccesoCuenta />
+              </Suspense>
               <Link href="/admin" className="group flex min-h-11 items-center gap-2.5">
                 <svg viewBox="0 0 24 24" aria-hidden="true" className="size-7 shrink-0 fill-none stroke-current" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"><path d="M12 12a4 4 0 1 0 0-8a4 4 0 0 0 0 8M4 21a8 8 0 0 1 16 0" /></svg>
                 <span className="flex flex-col leading-tight">

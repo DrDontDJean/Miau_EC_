@@ -62,6 +62,24 @@ describe('cuentas y panel', () => {
     });
   });
 
+  describe('eliminar_mi_cuenta (borrar la propia cuenta, fase 2)', () => {
+    it('anon no puede llamarla', async () => {
+      await expect(anon(() => base.q(`select public.eliminar_mi_cuenta()`))).rejects.toThrow(/permission denied/);
+    });
+
+    it('una usuaria común se borra a sí misma: desaparece de Auth y de perfil', async () => {
+      const temporal = await crearUsuario(base, 'se-borra@ejemplo.ec');
+      await base.como({ usuario: temporal }, () => base.q(`select public.eliminar_mi_cuenta()`));
+      expect(await base.uno(`select count(*)::int n from auth.users where id = $1`, [temporal])).toEqual({ n: 0 });
+      expect(await base.uno(`select count(*)::int n from public.perfil where id = $1`, [temporal])).toEqual({ n: 0 });
+    });
+
+    it('el último administrador no puede borrarse a sí mismo', async () => {
+      await expect(comoAdmin(() => base.q(`select public.eliminar_mi_cuenta()`))).rejects.toThrow(/sin administradores/);
+      expect(await base.uno(`select count(*)::int n from auth.users where id = $1`, [admin])).toEqual({ n: 1 });
+    });
+  });
+
   describe('el panel solo para administradores', () => {
     const LLAMADAS = [
       `select admin.resumen()`, `select * from admin.tiendas()`, `select * from admin.corridas('comandato')`,
