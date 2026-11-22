@@ -30,8 +30,10 @@ describe('seguridad', () => {
     it('anon no llega a ingesta.caducar_ofertas', () => prohibido(`select * from ingesta.caducar_ofertas()`));
 
     it('las funciones de búsqueda son security definer: con RLS no se podrían usar los índices de texto y de trigramas', async () => {
-      const f = await base.q<{ prosecdef: boolean }>(`select proname, prosecdef from pg_proc
-        where proname in ('buscar_catalogo', 'buscar_productos', 'facetas_busqueda', 'candidatos_busqueda') order by 1`);
+      const f = await base.q<{ prosecdef: boolean }>(`select p.proname, p.prosecdef from pg_proc p
+        join pg_namespace n on n.oid = p.pronamespace
+        where n.nspname = 'public'
+          and p.proname in ('buscar_catalogo', 'buscar_productos', 'facetas_busqueda', 'candidatos_busqueda') order by 1`);
       expect(f).toHaveLength(4);
       expect(f.every(x => x.prosecdef)).toBe(true);
     });

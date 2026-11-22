@@ -4,7 +4,7 @@
 // ingesta.aplicar_clasificacion (migración 2500). Clasifica los productos con atributos en null: los nuevos de cada
 // corrida y, la primera vez, todo el catálogo. Para volver a clasificar con reglas nuevas basta una migración que
 // ponga atributos en null.
-import { atributosDe, categoriaDe } from '@comparador/dominio';
+import { atributosDe, categoriaDe, type SlugCategoria } from '@comparador/dominio';
 import type { Ejecutar } from './almacen/postgres.ts';
 
 export type ResumenClasificacion = { revisados: number; conCategoria: number; actualizados: number };
@@ -13,13 +13,16 @@ export async function clasificarPendientes(ejecutar: Ejecutar, { lote = 5000, ma
   const r: ResumenClasificacion = { revisados: 0, conCategoria: 0, actualizados: 0 };
   while (r.revisados < maximo) {
     const filas = await ejecutar(
-      `select id::text, titulo from public.producto where atributos is null order by id limit $1`, [lote]) as { id: string; titulo: string }[];
+      `select p.id::text as id, p.titulo, case when p.categoria_manual then c.slug end as manual
+         from public.producto p left join public.categoria c on c.id = p.categoria_id
+        where p.atributos is null order by p.id limit $1`, [lote]) as { id: string; titulo: string; manual: string | null }[];
     if (!filas.length) break;
     // Un título que rompa las reglas deja ese producto sin categoría ({}), sin detener la clasificación del resto.
     let fallidos = 0;
     const cambios = filas.map(f => {
       try {
-        const categoria = categoriaDe({ titulo: f.titulo });
+        // Una categoría corregida a mano en el panel (migración 3200) manda sobre la calculada.
+        const categoria = (f.manual as SlugCategoria | null) ?? categoriaDe({ titulo: f.titulo });
         return { id: f.id, categoria, atributos: categoria ? atributosDe(categoria, f.titulo) : {} };
       } catch {
         fallidos++;

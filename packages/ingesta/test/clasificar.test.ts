@@ -22,4 +22,14 @@ describe('clasificarPendientes (contra PGlite con las migraciones)', () => {
 
     expect(await clasificarPendientes(ejecutar)).toEqual({ revisados: 0, conCategoria: 0, actualizados: 0 });
   });
+
+  it('una categoría corregida a mano en el panel se respeta y los atributos se calculan con ella', async () => {
+    const { ejecutar } = await baseDePrueba();
+    await ejecutar(`insert into public.producto (titulo, num_tiendas, precio_desde, categoria_id, categoria_manual)
+      select 'Equipo Ryzen 5 16GB 512GB 15.6"', 1, 600, id, true from public.categoria where slug = 'laptops'`);
+    await clasificarPendientes(ejecutar);
+    const [f] = await ejecutar(`select c.slug, p.atributos from public.producto p join public.categoria c on c.id = p.categoria_id`);
+    expect(f!.slug).toBe('laptops');
+    expect(f!.atributos).toMatchObject({ ram: ['16'], almacenamiento: ['512gb'] });
+  });
 });
