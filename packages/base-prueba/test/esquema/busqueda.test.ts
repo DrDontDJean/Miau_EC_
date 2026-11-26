@@ -352,4 +352,24 @@ describe('búsqueda', () => {
       expect(r.facetas.tiendas.map(t => t.id)).not.toContain('novicompu');
     });
   });
+
+  describe('registrar_busqueda (migración 3400, decisión 8.3)', () => {
+    it('anon registra una búsqueda anónima', async () => {
+      await anon(() => base.q(`select public.registrar_busqueda('televisor samsung', 5, 'sesion-1')`));
+      expect(await base.uno(`select texto, resultados, sesion from public.busqueda order by id desc limit 1`))
+        .toEqual({ texto: 'televisor samsung', resultados: 5, sesion: 'sesion-1' });
+    });
+
+    it('nadie lee ni escribe la tabla directamente, solo por la función', async () => {
+      await expect(anon(() => base.q(`select * from public.busqueda`))).rejects.toThrow(/permission denied/);
+      await expect(anon(() => base.q(`insert into public.busqueda (texto, resultados) values ('x', 0)`))).rejects.toThrow(/permission denied/);
+    });
+
+    it('recorta el texto a 120 caracteres y no guarda resultados negativos', async () => {
+      await anon(() => base.q(`select public.registrar_busqueda($1, -3, null)`, ['x'.repeat(200)]));
+      const fila = await base.uno<{ texto: string; resultados: number }>(`select texto, resultados from public.busqueda order by id desc limit 1`);
+      expect(fila!.texto).toHaveLength(120);
+      expect(fila!.resultados).toBe(0);
+    });
+  });
 });

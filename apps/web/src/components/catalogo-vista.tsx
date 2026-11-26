@@ -3,7 +3,8 @@
 // Todo es enlace o formulario GET: funciona sin JavaScript.
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
-import { buscarCacheado, quizasCacheado } from '@/lib/datos';
+import { after } from 'next/server';
+import { buscarCacheado, quizasCacheado, registrarBusqueda } from '@/lib/datos';
 import { POR_PAGINA, TOPE_RESULTADOS, leerPagina } from '@/lib/catalogo';
 import { leerOrden } from '@/lib/rutas';
 import { Paginacion } from '@/components/paginacion';
@@ -106,6 +107,8 @@ export async function VistaCatalogo({ base, cat, sp }: { base: string; cat: Cate
     pagina, soloDisponibles: comunes.stock, soloVarias: comunes.varias, tienda: comunes.tienda,
     categoria: cat?.slug ?? '', filtros, precioMin, precioMax,
   });
+
+  if (qBusqueda) after(() => registrarBusqueda(qBusqueda, total));
 
   if (facetas.total === 0) {
     if (cat) {

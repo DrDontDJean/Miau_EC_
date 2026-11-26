@@ -27,6 +27,14 @@ export async function quizasCacheado(q: string): Promise<string[]> {
   return crearCatalogo(clienteSupabase()).quizasBuscaba(q);
 }
 
+/** Decisión del equipo (8.3): registra una búsqueda para el panel. Sin 'use cache': debe correr una vez por
+ *  búsqueda real, nunca servirse desde una entrada de caché compartida. Se llama con after(), fuera del render,
+ *  así nunca retrasa la respuesta ni rompe la página si falla. */
+export async function registrarBusqueda(texto: string, resultados: number): Promise<void> {
+  const { error } = await clienteSupabase().rpc('registrar_busqueda', { p_texto: texto, p_resultados: resultados });
+  if (error) console.error('No se pudo registrar la búsqueda:', error.message);
+}
+
 export type { Tienda, ProductoResumen, Periodo } from './catalogo';
 
 export async function tiendasActivas(): Promise<Tienda[]> {

@@ -24,6 +24,12 @@ export default function Privacidad() {
       <p className="mt-2 max-w-[65ch]">
         Esto sirve para saber cuántas visitas recibe cada tienda desde DecideAquí. El enlace a la tienda lleva la marca <code className="rounded bg-seccion px-1 text-sm">utm_source=decideaqui</code> para que la tienda sepa de dónde llega la visita.
       </p>
+      <h2 className="mt-8 text-xl font-bold">Al buscar</h2>
+      <p className="mt-2 max-w-[65ch]">
+        También se registra, de forma anónima, el texto que usted escribe para buscar y cuántos resultados encontró.
+        No se guarda su dirección IP ni ningún otro dato que le identifique. Esto sirve para saber qué busca la gente
+        en DecideAquí; se borra solo a los 90 días.
+      </p>
       <h2 className="mt-8 text-xl font-bold">Si crea una cuenta</h2>
       <p className="mt-2 max-w-[65ch]">Una cuenta guarda:</p>
       <ul className="mt-2 flex max-w-[65ch] list-disc flex-col gap-1 pl-5">
