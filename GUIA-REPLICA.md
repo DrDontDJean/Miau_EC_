@@ -299,6 +299,29 @@ Unos 80 productos aparecen en dos o más tiendas. Para revisarlo, en modo de sol
 node --env-file=.env scripts/resumen-catalogo.mjs
 ```
 
+### 5.6 Autenticación y el primer administrador
+
+Cuentas de usuario (`/cuenta`) y el panel de administración (`/admin`) usan Supabase Auth con correo y contraseña.
+No hay variables de entorno para `/admin`: el acceso de administradores es una cuenta como cualquier otra, con el
+rol `admin` en `public.perfil`.
+
+1. **Authentication → URL Configuration**, en el dashboard de Supabase:
+   - **Site URL**: el dominio de producción (`https://tu-proyecto.vercel.app` o el dominio propio).
+   - **Redirect URLs**: el mismo dominio más `/auth/confirm`, y además `https://*.vercel.app/auth/confirm` para que
+     las vistas previas también puedan confirmar el correo y recuperar la contraseña.
+2. **SMTP**: el servidor de correo que trae Supabase por defecto envía muy pocos mensajes por hora y solo sirve
+   para pruebas. Para producción, configura un proveedor propio en Authentication → Settings → SMTP Settings
+   (Resend, por ejemplo).
+3. **Exposed schemas**: en Settings → API → Exposed schemas, añade `admin` a la lista (junto a `public`). Sin esto
+   la web no puede llamar a las funciones `admin.*` del panel.
+4. **Primer administrador**: registra una cuenta normal desde `/cuenta/registro`, confírmala por correo, y luego en
+   el SQL Editor de Supabase, con el correo real:
+   ```sql
+   update public.perfil set rol = 'admin' where id = (select id from auth.users where email = 'correo@ejemplo.com');
+   ```
+   Repite el `update` para cada administrador adicional. Nadie puede quitarse su propio rol, ni el sitio puede
+   quedarse sin ningún administrador (lo impide un disparador de la migración 3200).
+
 ---
 
 ## 6. La web en Vercel
