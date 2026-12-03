@@ -50,7 +50,7 @@ describe('ejecutarCorrida', () => {
     const incidencias = await ejecutar(`select regla_id, count(*)::int n from calidad.incidencia group by 1 order by 1`);
     expect(incidencias).toEqual([
       { regla_id: 'precio_invalido', n: 1 },
-      { regla_id: 'sin_emparejar', n: 2 },   // lámpara y refrigeradora (RI-480 tiene 5 caracteres útiles)
+      // sin_emparejar (lámpara y refrigeradora) no se guarda desde la migración 3600.
       { regla_id: 'sin_imagen', n: 1 },
     ]);
     const enBusqueda = await ejecutar(`select titulo from public.buscar_productos('televisor samsung')`);
