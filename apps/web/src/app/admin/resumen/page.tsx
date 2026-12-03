@@ -26,6 +26,7 @@ async function Contenido() {
 
       <section className="rounded-2xl bg-superficie p-6 sm:p-8">
         <h2 className="text-xl font-bold">Por tienda</h2>
+        <p className="mt-1 text-sm text-suave">Ofertas, productos e incidencias se recalculan cada 6 horas.</p>
         <div className="mt-4 overflow-x-auto">
           <table className="w-full min-w-[480px] text-left text-sm">
             <thead><tr className="border-b border-borde text-suave"><th className="py-2 pr-4">Tienda</th><th className="py-2 pr-4">Estado</th><th className="py-2 pr-4">Ofertas</th><th className="py-2 pr-4">Productos</th><th className="py-2">Salidas (30 días)</th></tr></thead>

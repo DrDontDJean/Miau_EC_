@@ -338,6 +338,7 @@ describe('cuentas y panel', () => {
 
   describe('resumen y registro', () => {
     it('admin.resumen() trae todo el tablero en una llamada', async () => {
+      await base.db.exec(`select analitica.refrescar()`);
       const r = (await comoAdmin(() => base.uno<{ r: Record<string, unknown> }>(`select admin.resumen() r`)))!.r;
       expect(Object.keys(r).sort()).toEqual(['busquedas_por_dia', 'competitividad', 'generado_en', 'incidencias', 'por_tienda', 'salidas_por_dia', 'ultimas_corridas', 'usuarios']);
       expect(r.usuarios).toBeGreaterThanOrEqual(3);
