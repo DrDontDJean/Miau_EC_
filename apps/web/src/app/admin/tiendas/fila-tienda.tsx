@@ -2,11 +2,12 @@
 
 import { useActionState, useState } from 'react';
 import { actualizarTienda, cambiarEstadoTienda, type EstadoAdmin } from '../acciones-panel';
-import type { Tienda } from '@/lib/admin-datos';
+import type { FilaResumenTienda, FilaUltimaCorrida, Tienda } from '@/lib/admin-datos';
+import { FichaTienda } from './ficha';
 
 const CAMPO = 'min-h-11 w-full rounded-lg border border-borde-control bg-superficie px-3 text-sm';
 
-export function FilaTienda({ tienda }: { tienda: Tienda }) {
+export function FilaTienda({ tienda, cifras, corrida }: { tienda: Tienda; cifras?: FilaResumenTienda; corrida?: FilaUltimaCorrida }) {
   const [edit, accionEdit, enviandoEdit] = useActionState<EstadoAdmin, FormData>(actualizarTienda, {});
   const [estado, accionEstado, enviandoEstado] = useActionState<EstadoAdmin, FormData>(cambiarEstadoTienda, {});
   const [confirmando, setConfirmando] = useState(false);
@@ -71,6 +72,7 @@ export function FilaTienda({ tienda }: { tienda: Tienda }) {
       </form>
       {edit.error && <p role="alert" className="mt-2 text-sm font-semibold text-[#b42318]">{edit.error}</p>}
       {edit.mensaje && <p role="status" className="mt-2 text-sm font-semibold text-[#1a7f37]">{edit.mensaje}</p>}
+      <FichaTienda tienda={tienda} cifras={cifras} corrida={corrida} />
     </div>
   );
 }
