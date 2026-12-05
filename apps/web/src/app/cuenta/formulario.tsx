@@ -1,5 +1,6 @@
 'use client';
 
+import Link from 'next/link';
 import { useActionState, useState } from 'react';
 import { borrarCuenta, cambiarClave, cerrarSesion, type EstadoCuenta } from './acciones';
 
@@ -61,6 +62,7 @@ export function PanelCuenta({ correo }: { correo: string }) {
       <div>
         <span className="text-sm font-semibold text-suave">Correo</span>
         <p className="text-lg">{correo}</p>
+        <p className="mt-3"><Link href="/cuenta/lista" className="inline-flex min-h-11 items-center font-semibold text-enlace underline">Ver mi lista de deseos</Link></p>
       </div>
       <div className="flex flex-col gap-3 border-t border-borde pt-6">
         <h2 className="font-bold">Cambiar contraseña</h2>

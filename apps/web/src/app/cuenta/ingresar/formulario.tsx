@@ -6,7 +6,7 @@ import { iniciarSesion, type EstadoCuenta } from '../acciones';
 
 const CAMPO = 'min-h-11 rounded-lg border border-borde-control bg-superficie px-3 text-base aria-invalid:border-[#b42318]';
 
-export function FormularioCuentaIngreso() {
+export function FormularioCuentaIngreso({ volver }: { volver: string }) {
   const [estado, accion, enviando] = useActionState<EstadoCuenta, FormData>(iniciarSesion, {});
   const [correo, setCorreo] = useState(estado.correo ?? '');
   const [clave, setClave] = useState('');
@@ -14,6 +14,7 @@ export function FormularioCuentaIngreso() {
 
   return (
     <form action={accion} className="mt-6 flex flex-col gap-4" noValidate>
+      <input type="hidden" name="volver" value={volver} />
       <label className="flex flex-col gap-1.5">
         <span className="text-sm font-semibold">Correo</span>
         <input type="email" name="correo" autoComplete="username" required value={correo} onChange={(e) => setCorreo(e.target.value)}

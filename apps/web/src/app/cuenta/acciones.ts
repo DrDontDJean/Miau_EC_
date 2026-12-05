@@ -2,6 +2,7 @@
 
 import { headers } from 'next/headers';
 import { redirect } from 'next/navigation';
+import { rutaInternaSegura } from '@/lib/rutas';
 import { clienteServidor } from '@/lib/supabase-servidor';
 
 export type EstadoCuenta = { error?: string; mensaje?: string; correo?: string };
@@ -52,7 +53,7 @@ export async function iniciarSesion(_previo: EstadoCuenta, datos: FormData): Pro
     if (error.code === 'email_not_confirmed') return { error: 'Confirme su correo antes de ingresar: revise el enlace que le enviamos.', correo };
     return { error: 'Correo o contraseña incorrectos.', correo };
   }
-  redirect('/cuenta');
+  redirect(rutaInternaSegura(String(datos.get('volver') ?? '')));
 }
 
 export async function cerrarSesion() {

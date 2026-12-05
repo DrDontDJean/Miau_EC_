@@ -2,13 +2,15 @@ import type { Metadata } from 'next';
 import { redirect } from 'next/navigation';
 import { Suspense } from 'react';
 import { usuarioActual } from '@/lib/cuenta';
+import { rutaInternaSegura } from '@/lib/rutas';
 import { FormularioCuentaIngreso } from './formulario';
 
 export const metadata: Metadata = { title: 'Ingresar' };
 
 async function Contenido({ searchParams }: { searchParams: PageProps<'/cuenta/ingresar'>['searchParams'] }) {
-  if (await usuarioActual()) redirect('/cuenta');
   const parametros = await searchParams;
+  const volver = rutaInternaSegura(typeof parametros?.volver === 'string' ? parametros.volver : null);
+  if (await usuarioActual()) redirect(volver);
   const enlaceInvalido = parametros?.error === 'enlace-invalido';
   return (
     <>
@@ -17,7 +19,7 @@ async function Contenido({ searchParams }: { searchParams: PageProps<'/cuenta/in
           Ese enlace ya venció o no es válido. Pida uno nuevo si lo necesita.
         </p>
       )}
-      <FormularioCuentaIngreso />
+      <FormularioCuentaIngreso volver={volver} />
     </>
   );
 }

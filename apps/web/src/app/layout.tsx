@@ -3,6 +3,7 @@ import { Hanken_Grotesk } from 'next/font/google';
 import Link from 'next/link';
 import { Suspense } from 'react';
 import { Buscador, FormularioBusqueda, Pestanas } from '@/components/buscador';
+import { Corazon } from '@/components/corazon';
 import { usuarioActual } from '@/lib/cuenta';
 import { tiendasActivas } from '@/lib/datos';
 import { diaCorto, horaCorta } from '@/lib/fechas';
@@ -46,11 +47,17 @@ async function AccesoCuenta() {
   const usuario = await usuarioActual();
   if (usuario) {
     return (
+      <>
+      <Link href="/cuenta/lista" className="flex min-h-11 min-w-11 items-center justify-center gap-2 font-semibold hover:underline">
+        <Corazon />
+        <span className="sr-only sm:not-sr-only">Mi lista</span>
+      </Link>
       <Link href="/cuenta" className="flex min-h-11 items-center gap-2 font-semibold hover:underline">
         <svg viewBox="0 0 24 24" aria-hidden="true" className="size-5 fill-none stroke-current" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round"><path d="M12 12a4 4 0 1 0 0-8a4 4 0 0 0 0 8M4 21a8 8 0 0 1 16 0" /></svg>
         <span className="hidden sm:inline">{usuario.correo}</span>
         <span className="sm:hidden">Mi cuenta</span>
       </Link>
+      </>
     );
   }
   return (

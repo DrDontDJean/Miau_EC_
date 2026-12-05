@@ -3,7 +3,7 @@ import Link from 'next/link';
 
 export const metadata: Metadata = { title: 'Privacidad', description: 'Qué registra DecideAquí cuando usted va a una tienda.' };
 
-// Describe lo que hacen /ir/[id], registrar_salida y, desde la fase 2 de cuentas, /cuenta/*: nada más.
+// Describe lo que hacen /ir/[id], registrar_salida y /cuenta/* (incluida la lista de deseos, migración 3700): nada más.
 export default function Privacidad() {
   return (
     <section className="max-w-3xl rounded-2xl bg-superficie p-6 sm:p-8">
@@ -36,11 +36,12 @@ export default function Privacidad() {
         <li>Su correo electrónico.</li>
         <li>La fecha en que creó la cuenta.</li>
         <li>La fecha de su último ingreso.</li>
+        <li>Su lista de deseos: los productos que guarde, cuándo los guardó y el precio que tenían.</li>
       </ul>
       <p className="mt-2 max-w-[65ch]">
-        Por ahora una cuenta no desbloquea ninguna otra función del sitio. Puede borrarla cuando quiera desde{' '}
-        <Link href="/cuenta" className="font-semibold text-enlace underline">Mi cuenta</Link>: eso elimina su correo y
-        todos sus datos de acceso de inmediato, sin que quede un registro con su identidad.
+        La lista no se muestra a otras personas. Puede quitar productos cuando quiera, o borrar la cuenta desde{' '}
+        <Link href="/cuenta" className="font-semibold text-enlace underline">Mi cuenta</Link>: eso elimina su correo, su
+        lista y sus datos de acceso de inmediato, sin que quede un registro con su identidad.
       </p>
       <p className="mt-8">
         <Link href="/" className="inline-flex min-h-11 items-center font-semibold text-enlace underline">Volver al inicio</Link>

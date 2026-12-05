@@ -32,6 +32,10 @@ _Avoid_: matching, mapeo, deduplicación
 Referencia del fabricante extraída del título de la oferta (letras y números, al menos 6 caracteres), como 65MNUHD. Un código escrito con guion se une: "LRI-11BLSAP" y "LRI11BLSAP" son el mismo.
 _Avoid_: referencia, part number
 
+**Lista de deseos**:
+Productos que una cuenta guardó para volver a verlos, cada uno con el precio que tenía al guardarlo.
+_Avoid_: favoritos, carrito
+
 ## Precios
 
 **Precio**:

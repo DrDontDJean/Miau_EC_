@@ -3,8 +3,8 @@ import { NextResponse, type NextRequest } from 'next/server';
 
 /**
  * Renueva la cookie de sesión de Supabase Auth antes de que la pida un Server Component. Solo corre en
- * `/cuenta` y `/admin` (ver `config.matcher`): el resto del sitio (portada, búsqueda, categorías, fichas)
- * no necesita la sesión y sigue siendo estático.
+ * `/cuenta`, `/admin` y las fichas `/p` (botón de la lista de deseos): ver `config.matcher`. El resto del sitio
+ * (portada, búsqueda, categorías) no necesita la sesión y sigue siendo estático.
  */
 export async function proxy(request: NextRequest) {
   const respuesta = NextResponse.next({ request });
@@ -28,5 +28,5 @@ export async function proxy(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ['/cuenta/:path*', '/admin/:path*'],
+  matcher: ['/cuenta/:path*', '/admin/:path*', '/p/:path*'],
 };

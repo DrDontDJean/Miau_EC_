@@ -7,6 +7,7 @@ import { ListaOfertas, Stock, precio } from '@/components/ofertas';
 import { ofertaMasBarata, precioTitular } from '@/lib/ofertas';
 import { leido } from '@/lib/fechas';
 import { GraficoHistorial } from '@/components/grafico-historial';
+import { BotonDeseo } from '@/components/boton-deseo';
 
 // Con Cache Components hay que prerenderizar al menos un producto; el resto se genera
 // en la primera visita y queda en caché (ISR).
@@ -71,6 +72,9 @@ async function Ficha({ params }: { params: PageProps<'/p/[id]'>['params'] }) {
               Ir a {barata.tienda}<span className="sr-only"> (se abre en otra pestaña)</span>
             </a>
           )}
+          <Suspense fallback={<div className="mt-3 min-h-12" />}>
+            <BotonDeseo productoId={p.id} />
+          </Suspense>
         </aside>
       </div>
 

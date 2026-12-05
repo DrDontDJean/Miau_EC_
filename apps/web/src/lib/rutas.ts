@@ -1,6 +1,17 @@
 // Route handlers como fábricas: reciben sus dependencias para poder probarlos sin Next ni Supabase.
 import { ORDENES, leerPagina, type OpcionesBusqueda, type Orden, type ResultadoBusqueda, type Sugerencia } from './catalogo';
 
+const BASE_INTERNA = 'https://interna.invalid';
+
+/** Solo rutas de este sitio: un "volver" o "next" que llega en la URL no puede mandar a otro dominio. */
+export function rutaInternaSegura(valor: string | null | undefined, porDefecto = '/cuenta'): string {
+  if (!valor?.startsWith('/') || !URL.canParse(valor, BASE_INTERNA)) return porDefecto;
+  const url = new URL(valor, BASE_INTERNA);
+  const ruta = url.pathname + url.search;
+  // "/..//otro.com" se normaliza a "//otro.com", que el navegador leería como otro dominio.
+  return url.origin === BASE_INTERNA && !ruta.startsWith('//') ? ruta : porDefecto;
+}
+
 export const leerOrden = (v: string | null | undefined): Orden =>
   (ORDENES as string[]).includes(v ?? '') ? (v as Orden) : 'relevancia';
 

@@ -11,9 +11,9 @@ export async function usuarioActual(): Promise<UsuarioSesion | null> {
   return { id: data.user.id, correo: data.user.email };
 }
 
-/** Para páginas de /cuenta que exigen sesión: redirige a ingresar si no hay usuario. */
-export async function exigirSesion(): Promise<UsuarioSesion> {
+/** Para páginas de /cuenta que exigen sesión: redirige a ingresar si no hay usuario; `volver` regresa aquí después. */
+export async function exigirSesion(volver?: string): Promise<UsuarioSesion> {
   const usuario = await usuarioActual();
-  if (!usuario) redirect('/cuenta/ingresar');
+  if (!usuario) redirect(volver ? `/cuenta/ingresar?volver=${encodeURIComponent(volver)}` : '/cuenta/ingresar');
   return usuario;
 }
