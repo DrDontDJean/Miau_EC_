@@ -61,6 +61,16 @@ describe('seguridad', () => {
       expect(Object.keys(t[0]!).sort()).toEqual(['id', 'nombre', 'origen', 'por_feed', 'ultima_lectura_ok']);
     });
 
+    it('atributos_productos: solo categoría y atributos, de productos visibles y como mucho tres', async () => {
+      const sinOfertas = (await base.uno<{ id: string }>(`select id::text from public.producto where num_tiendas = 0 limit 1`))!.id;
+      const f = await anon(() => base.q(`select * from public.atributos_productos(array[$1, $2]::uuid[])`, [tvId, sinOfertas]));
+      expect(f).toHaveLength(1);
+      expect(Object.keys(f[0]!).sort()).toEqual(['atributos', 'categoria', 'id']);
+      const todos = (await base.q<{ id: string }>(`select id::text from public.producto where num_tiendas > 0`)).map(x => x.id);
+      const tres = await anon(() => base.q(`select * from public.atributos_productos($1::uuid[])`, [[sinOfertas, sinOfertas, sinOfertas, ...todos]]));
+      expect(tres).toHaveLength(0);
+    });
+
     it('productos_destacados: solo con más de una tienda, con tope de 48', async () => {
       const d = await anon(() => base.q<{ num_tiendas: number }>(`select * from public.productos_destacados(100)`));
       expect(d.length).toBeGreaterThanOrEqual(1);
