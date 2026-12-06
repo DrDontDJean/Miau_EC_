@@ -71,6 +71,13 @@ describe('seguridad', () => {
       expect(tres).toHaveLength(0);
     });
 
+    it('buscar_catalogo conserva su margen de tiempo para la base fría (solo ella)', async () => {
+      const f = await base.q<{ proname: string }>(
+        `select p.proname from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+          where n.nspname = 'public' and 'statement_timeout=15s' = any (p.proconfig)`);
+      expect(f.map(x => x.proname)).toEqual(['buscar_catalogo']);
+    });
+
     it('productos_destacados: solo con más de una tienda, con tope de 48', async () => {
       const d = await anon(() => base.q<{ num_tiendas: number }>(`select * from public.productos_destacados(100)`));
       expect(d.length).toBeGreaterThanOrEqual(1);
