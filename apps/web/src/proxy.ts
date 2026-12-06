@@ -2,9 +2,9 @@ import { createServerClient } from '@supabase/ssr';
 import { NextResponse, type NextRequest } from 'next/server';
 
 /**
- * Renueva la cookie de sesión de Supabase Auth antes de que la pida un Server Component. Solo corre en
- * `/cuenta`, `/admin` y las fichas `/p` (botón de la lista de deseos): ver `config.matcher`. El resto del sitio
- * (portada, búsqueda, categorías) no necesita la sesión y sigue siendo estático.
+ * Renueva la cookie de sesión de Supabase Auth antes de que la pida un Server Component. Corre en las páginas (no en
+ * archivos, /api ni /ir): desde la lista de deseos, también la portada, la búsqueda y las fichas leen la sesión. Sin
+ * cookie de sesión no hace ninguna petición a Supabase.
  */
 export async function proxy(request: NextRequest) {
   const respuesta = NextResponse.next({ request });
@@ -28,5 +28,5 @@ export async function proxy(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ['/cuenta/:path*', '/admin/:path*', '/p/:path*'],
+  matcher: ['/((?!_next/static|_next/image|api/|ir/|.*\\.(?:png|jpg|jpeg|svg|webp|ico|txt|xml)$).*)'],
 };

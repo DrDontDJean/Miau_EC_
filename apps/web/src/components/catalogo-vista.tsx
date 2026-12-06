@@ -9,6 +9,7 @@ import { POR_PAGINA, TOPE_RESULTADOS, leerPagina } from '@/lib/catalogo';
 import { leerOrden } from '@/lib/rutas';
 import { Paginacion } from '@/components/paginacion';
 import { RejillaProductos, tarjetaDeProducto } from '@/components/ofertas';
+import { accionesTarjeta } from '@/components/acciones-tarjeta';
 import { RAPIDAS, rutaBusqueda } from '@/lib/rapidas';
 import { SalidasRapidas } from '@/components/salidas';
 import { leerFiltros, leerPrecio, rutaCatalogo, type Categoria, type EstadoCatalogo, type Filtros } from '@/lib/categorias';
@@ -325,7 +326,7 @@ export async function VistaCatalogo({ base, cat, sp }: { base: string; cat: Cate
             </section>
           ) : (
             <>
-              <div className="catalogo-rejilla"><RejillaProductos productos={productos.map(tarjetaDeProducto)} /></div>
+              <div className="catalogo-rejilla"><RejillaProductos productos={productos.map(tarjetaDeProducto)} {...accionesTarjeta} /></div>
               <Paginacion actual={pagina} paginas={paginas} href={n => ruta({ pagina: n })} />
             </>
           )}

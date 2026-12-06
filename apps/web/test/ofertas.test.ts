@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ofertaMasBarata, precioTitular } from '../src/lib/ofertas';
+import { ofertaMasBarata, precioTitular, senalDePrecio } from '../src/lib/ofertas';
 import type { Oferta } from '../src/lib/catalogo';
 
 const o = (id: number, precio: number, extra: Partial<Oferta> = {}): Oferta => ({
@@ -31,5 +31,35 @@ describe('precioTitular', () => {
   it('sin ofertas vigentes con stock no hay precio que mostrar', () => {
     expect(precioTitular([o(1, 500, { vigente: false }), o(2, 400, { disponible: false })])).toBeNull();
     expect(precioTitular([])).toBeNull();
+  });
+});
+
+describe('senalDePrecio', () => {
+  const ahora = Date.parse('2026-12-12T12:00:00Z');
+  const hace = (dias: number) => new Date(ahora - dias * 86_400_000).toISOString();
+  const tramo = (oferta_id: number, precio: number, de: number, a: number | null = null) =>
+    ({ oferta_id, precio, valido_desde: hace(de), valido_hasta: a === null ? null : hace(a) });
+
+  it('es el más bajo solo si antes estuvo más caro', () => {
+    expect(senalDePrecio([tramo(1, 100, 60, 5), tramo(1, 80, 5)], 80, ahora)).toEqual({ tipo: 'minimo', dias: 30, minimo: 80 });
+  });
+
+  it('una tienda más cara no convierte un precio fijo en rebaja', () => {
+    expect(senalDePrecio([tramo(1, 80, 60), tramo(2, 120, 60, 10), tramo(2, 110, 10)], 80, ahora)?.tipo).toBe('sin_cambios');
+  });
+
+  it('avisa cuando en el plazo estuvo más barato', () => {
+    expect(senalDePrecio([tramo(1, 70, 60, 10), tramo(1, 90, 10)], 90, ahora)).toEqual({ tipo: 'por_encima', dias: 30, minimo: 70 });
+  });
+
+  it('un precio de antes del plazo no cuenta', () => {
+    expect(senalDePrecio([tramo(1, 50, 90, 40), tramo(1, 90, 40, 3), tramo(1, 85, 3)], 85, ahora)?.tipo).toBe('minimo');
+  });
+
+  it('con poco historial dice los días que hay, y con menos de 7 no dice nada', () => {
+    expect(senalDePrecio([tramo(1, 100, 12, 2), tramo(1, 90, 2)], 90, ahora)?.dias).toBe(12);
+    expect(senalDePrecio([tramo(1, 100, 6)], 100, ahora)).toBeNull();
+    expect(senalDePrecio([tramo(1, 100, 60)], null, ahora)).toBeNull();
+    expect(senalDePrecio([], 100, ahora)).toBeNull();
   });
 });

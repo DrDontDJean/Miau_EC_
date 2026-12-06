@@ -20,7 +20,7 @@ export async function clienteServidor() {
         try {
           for (const { name, value, options } of cookiesParaFijar) almacen.set(name, value, options);
         } catch {
-          // Un Server Component no puede escribir cookies: el proxy renueva la sesión en cada visita a /cuenta, /admin o una ficha.
+          // Un Server Component no puede escribir cookies: el proxy renueva la sesión en cada visita a una página.
         }
       },
     },

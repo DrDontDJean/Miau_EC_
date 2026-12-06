@@ -104,6 +104,8 @@ export type Tienda = { id: string; nombre: string; origen: string; por_feed: boo
 export type ProductoResumen = { id: string; titulo: string; marca: string | null; imagen_url: string | null; precio_desde: number | null; num_tiendas: number };
 export type Periodo = { oferta_id: number; valido_desde: string; valido_hasta: string | null; precio: number };
 export type Ficha = { producto: Producto; historial: Periodo[] };
+/** Categoría y filtros propios de un producto (slugs que guarda la base), para compararlo. */
+export type AtributosProducto = { id: string; categoria: string | null; atributos: Record<string, string[]> };
 type FilaResumen = Omit<ProductoResumen, 'precio_desde'> & { precio_desde: number | string | null };
 type FilaPeriodo = Omit<Periodo, 'precio'> & { precio: number | string };
 type RespuestaFicha = { producto: Omit<FilaProducto, 'ofertas'>; ofertas: FilaOferta[] | null; historial: FilaPeriodo[] | null };
@@ -198,6 +200,12 @@ export function crearCatalogo(cliente: ClienteSupabase) {
       const { data, error } = await cliente.rpc('productos_destacados', { p_limite: limite });
       if (error) throw errorDeBase('No se pudieron leer los productos destacados.', `productos_destacados: ${error.message}`);
       return ((data as FilaResumen[] | null) ?? []).map(p => ({ ...p, precio_desde: num(p.precio_desde) }));
+    },
+
+    async atributos(ids: string[]): Promise<AtributosProducto[]> {
+      const { data, error } = await cliente.rpc('atributos_productos', { p_ids: ids });
+      if (error) throw errorDeBase('No se pudieron leer las características.', `atributos_productos: ${error.message}`);
+      return (data ?? []) as AtributosProducto[];
     },
 
     /** Ficha con sus ofertas (disponibles primero, de menor a mayor precio) y su historial; null si no existe. */

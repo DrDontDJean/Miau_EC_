@@ -3,6 +3,7 @@ import { Hanken_Grotesk } from 'next/font/google';
 import Link from 'next/link';
 import { Suspense } from 'react';
 import { Buscador, FormularioBusqueda, Pestanas } from '@/components/buscador';
+import { BarraComparar } from '@/components/comparar';
 import { Corazon } from '@/components/corazon';
 import { usuarioActual } from '@/lib/cuenta';
 import { tiendasActivas } from '@/lib/datos';
@@ -150,6 +151,7 @@ export default function RootLayout({ children }: LayoutProps<'/'>) {
             </div>
           </div>
         </footer>
+        <Suspense fallback={null}><BarraComparar /></Suspense>
       </body>
     </html>
   );

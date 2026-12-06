@@ -4,10 +4,12 @@ import { Suspense } from 'react';
 import { fichaProducto, productosDestacados } from '@/lib/datos';
 import Link from 'next/link';
 import { ListaOfertas, Stock, precio } from '@/components/ofertas';
-import { ofertaMasBarata, precioTitular } from '@/lib/ofertas';
+import { ofertaMasBarata, precioTitular, senalDePrecio } from '@/lib/ofertas';
+import { SenalDePrecio } from '@/components/senal-precio';
 import { leido } from '@/lib/fechas';
 import { GraficoHistorial } from '@/components/grafico-historial';
 import { BotonDeseo } from '@/components/boton-deseo';
+import { BotonComparar } from '@/components/comparar';
 
 // Con Cache Components hay que prerenderizar al menos un producto; el resto se genera
 // en la primera visita y queda en caché (ISR).
@@ -58,6 +60,7 @@ async function Ficha({ params }: { params: PageProps<'/p/[id]'>['params'] }) {
         <aside aria-label="Mejor precio" className="rounded-2xl bg-superficie p-5 sm:p-6 lg:sticky lg:top-40">
           <p className="w-fit rounded-full bg-cian px-2.5 py-0.5 text-sm font-semibold text-en-cian">{varias ? 'Precio más bajo' : 'Precio'}</p>
           <p className="mt-1 text-5xl font-extrabold tabular-nums">{precio(precioTitular(p.ofertas))}</p>
+          <SenalDePrecio senal={senalDePrecio(historial, precioTitular(p.ofertas), generadaEn)} />
           {rebaja !== null && <p className="mt-1 text-sm text-suave">Antes <s className="tabular-nums">{precio(rebaja)}</s></p>}
           {barata && siguiente && <p className="mt-2 text-sm font-semibold">Ahorra <span className="tabular-nums">{precio(siguiente.precio - barata.precio)}</span> frente a {siguiente.tienda}</p>}
           {barata && (
@@ -75,6 +78,7 @@ async function Ficha({ params }: { params: PageProps<'/p/[id]'>['params'] }) {
           <Suspense fallback={<div className="mt-3 min-h-12" />}>
             <BotonDeseo productoId={p.id} />
           </Suspense>
+          <div className="mt-2 flex justify-center [&>button]:w-auto"><BotonComparar id={p.id} titulo={p.titulo} /></div>
         </aside>
       </div>
 

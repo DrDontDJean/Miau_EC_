@@ -38,13 +38,15 @@ export function tarjetaDeProducto(p: Producto): DatosTarjeta {
 }
 
 /** Tarjeta de producto: imagen, título, precio y tiendas. Toda la tarjeta lleva a la ficha. */
-export function TarjetaProducto({ datos: p, nivel = 'h2' }: { datos: DatosTarjeta; nivel?: 'h2' | 'h3' }) {
+export function TarjetaProducto({ datos: p, nivel = 'h2', esquina, pie }: { datos: DatosTarjeta; nivel?: 'h2' | 'h3'; esquina?: React.ReactNode; pie?: React.ReactNode }) {
   const Titulo = nivel;
   return (
     <article className="group relative flex h-full flex-col overflow-hidden rounded-lg border border-borde bg-superficie transition-colors hover:border-borde-control">
       <div className="relative aspect-square bg-white p-4">
         {p.imagen && <img src={p.imagen} alt="" loading="lazy" referrerPolicy="no-referrer" className="size-full object-contain" />}
       </div>
+      {/* Por encima del enlace que cubre toda la tarjeta. */}
+      {esquina && <div className="absolute right-2 top-2 z-10">{esquina}</div>}
       <div className="flex flex-1 flex-col gap-2 border-t border-borde p-3 sm:p-4">
         <Titulo className="line-clamp-4 text-sm font-semibold leading-snug sm:line-clamp-3">
           <Link href={`/p/${p.id}`} className="enlace-tarjeta group-hover:underline">{p.titulo}</Link>
@@ -57,16 +59,20 @@ export function TarjetaProducto({ datos: p, nivel = 'h2' }: { datos: DatosTarjet
           {p.numTiendas > 1 ? `${p.numTiendas} tiendas${p.nota ? ` · ${p.nota}` : ''}` : p.nota ? p.nota.charAt(0).toUpperCase() + p.nota.slice(1) : '1 tienda'}
         </p>
       </div>
+      {pie && <div className="relative z-10 border-t border-borde px-2 sm:px-3">{pie}</div>}
     </article>
   );
 }
 
 const REJILLA = 'grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 lg:grid-cols-4 xl:grid-cols-5';
 
-export function RejillaProductos({ productos, nivel }: { productos: DatosTarjeta[]; nivel?: 'h2' | 'h3' }) {
+export function RejillaProductos({ productos, nivel, esquina, pie }: {
+  productos: DatosTarjeta[]; nivel?: 'h2' | 'h3';
+  esquina?: (p: DatosTarjeta) => React.ReactNode; pie?: (p: DatosTarjeta) => React.ReactNode;
+}) {
   return (
     <ul className={REJILLA}>
-      {productos.map(p => <li key={p.id}><TarjetaProducto datos={p} nivel={nivel} /></li>)}
+      {productos.map(p => <li key={p.id}><TarjetaProducto datos={p} nivel={nivel} esquina={esquina?.(p)} pie={pie?.(p)} /></li>)}
     </ul>
   );
 }

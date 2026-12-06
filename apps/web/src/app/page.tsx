@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { productosDestacados, tiendasActivas } from '@/lib/datos';
 import { RejillaProductos } from '@/components/ofertas';
+import { accionesTarjeta } from '@/components/acciones-tarjeta';
 import { RAPIDAS } from '@/lib/rapidas';
 
 /** "A, B y C". */
@@ -42,6 +43,7 @@ export default async function Inicio() {
         <section>
           <h2 className="mb-5 text-2xl font-bold">Más comparados</h2>
           <RejillaProductos
+            {...accionesTarjeta}
             nivel="h3"
             productos={resto.map(p => ({ id: p.id, titulo: p.titulo, imagen: p.imagen_url, desde: p.precio_desde, numTiendas: p.num_tiendas }))}
           />

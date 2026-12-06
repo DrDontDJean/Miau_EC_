@@ -30,6 +30,8 @@ export default function Privacidad() {
         No se guarda su dirección IP ni ningún otro dato que le identifique. Esto sirve para saber qué busca la gente
         en DecideAquí; se borra solo a los 90 días.
       </p>
+      <h2 className="mt-8 text-xl font-bold">Al comparar productos</h2>
+      <p className="mt-2 max-w-[65ch]">Los productos que elige para comparar se anotan solo en su navegador. No pide cuenta.</p>
       <h2 className="mt-8 text-xl font-bold">Si crea una cuenta</h2>
       <p className="mt-2 max-w-[65ch]">Una cuenta guarda:</p>
       <ul className="mt-2 flex max-w-[65ch] list-disc flex-col gap-1 pl-5">
