@@ -3,7 +3,7 @@
 // Todo es enlace o formulario GET: funciona sin JavaScript.
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
-import { after } from 'next/server';
+import { after, connection } from 'next/server';
 import { buscarCacheado, quizasCacheado, registrarBusqueda } from '@/lib/datos';
 import { POR_PAGINA, TOPE_RESULTADOS, leerPagina } from '@/lib/catalogo';
 import { leerOrden } from '@/lib/rutas';
@@ -109,7 +109,13 @@ export async function VistaCatalogo({ base, cat, sp }: { base: string; cat: Cate
     categoria: cat?.slug ?? '', filtros, precioMin, precioMax,
   });
 
-  if (qBusqueda) after(() => registrarBusqueda(qBusqueda, total));
+  // Se registra solo con una visita de verdad. Next también recorre este componente al prerenderizar, y allí el
+  // after() no puede llamar a la base: dejaba un "No se pudo registrar" falso por cada búsqueda. connection() no
+  // continúa en esa pasada.
+  if (qBusqueda) {
+    await connection();
+    after(() => registrarBusqueda(qBusqueda, total));
+  }
 
   if (facetas.total === 0) {
     if (cat) {
