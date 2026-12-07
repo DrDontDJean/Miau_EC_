@@ -1,7 +1,7 @@
 'use client';
 import Link from 'next/link';
-import { usePathname, useRouter, useSearchParams } from 'next/navigation';
-import { Suspense, useEffect, useId, useRef, useState } from 'react';
+import { useRouter, useSearchParams, useSelectedLayoutSegment } from 'next/navigation';
+import { useEffect, useId, useRef, useState } from 'react';
 import type { Sugerencia } from '@/lib/catalogo';
 import { RAPIDAS } from '@/lib/rapidas';
 
@@ -113,41 +113,30 @@ function FormularioConSugerencias({ q }: { q: string }) {
   );
 }
 
-/** Pestañas de las categorías. `activa` es la ruta de la categoría en curso; sin ella ninguna queda marcada. */
-export function ListaPestanas({ activa = '' }: { activa?: string }) {
+/**
+ * Pestañas de categorías de la cabecera. En la portada, en /buscar y en las categorías no van: allí las categorías
+ * están en el banner.
+ *
+ * Se decide por el segmento de la ruta y no con usePathname(): al regenerar la portada, Vercel le pasa al servidor la
+ * ruta «/index», las pestañas salían en el HTML pero no en el navegador y React fallaba al hidratar (error #418).
+ */
+export function Pestanas() {
+  const seccion = useSelectedLayoutSegment(); // null en la portada
+  if (seccion === null || seccion === 'buscar' || seccion === 'categoria' || seccion === 'admin') return null;
   return (
     <nav aria-label="Categorías de productos" className="border-t border-white/15">
       <ul className="sin-barra mx-auto flex max-w-6xl gap-1 overflow-x-auto px-2 sm:justify-center sm:px-4">
-        {RAPIDAS.map(r => {
-          const actual = r.href === activa;
-          return (
-            <li key={r.q} className="shrink-0">
-              <Link
-                href={r.href} aria-current={actual ? 'page' : undefined}
-                className={`flex h-11 items-center border-b-[3px] px-3 text-sm font-semibold tracking-[0.08em] uppercase transition-colors ${actual ? 'border-en-cabecera text-en-cabecera' : 'border-transparent text-en-cabecera-suave hover:border-white/40 hover:text-en-cabecera'}`}
-              >
-                {r.etiqueta}
-              </Link>
-            </li>
-          );
-        })}
+        {RAPIDAS.map(r => (
+          <li key={r.q} className="shrink-0">
+            <Link
+              href={r.href}
+              className="flex h-11 items-center border-b-[3px] border-transparent px-3 text-sm font-semibold tracking-[0.08em] text-en-cabecera-suave uppercase transition-colors hover:border-white/40 hover:text-en-cabecera"
+            >
+              {r.etiqueta}
+            </Link>
+          </li>
+        ))}
       </ul>
     </nav>
-  );
-}
-
-/** Marca la pestaña de la categoría en curso. */
-function PestanasActivas() {
-  return <ListaPestanas activa={usePathname()} />;
-}
-
-/** Pestañas de la cabecera. En la portada, en /buscar y en las categorías no van: allí las categorías están en el banner. */
-export function Pestanas() {
-  const ruta = usePathname();
-  if (ruta === '/' || ruta === '/buscar' || ruta.startsWith('/categoria/') || ruta.startsWith('/admin')) return null;
-  return (
-    <Suspense fallback={<ListaPestanas />}>
-      <PestanasActivas />
-    </Suspense>
   );
 }
