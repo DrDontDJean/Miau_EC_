@@ -92,6 +92,12 @@ export const leerPagina = (v: string | null | undefined): number => {
   return Number.isInteger(n) && n >= 1 ? Math.min(n, MAX_PAGINA) : 1;
 };
 
+/**
+ * La URL pide una página posterior a la última. Se mira el valor tal como llegó, no el de leerPagina: con más de
+ * TOPE_RESULTADOS la última es MAX_PAGINA, el recorte dejaba pagina=999 en esa misma y no se redirigía.
+ */
+export const pasaDeLaUltima = (v: string, paginas: number): boolean => Number(v) > paginas;
+
 const num = (v: number | string | null) => (v === null ? null : Number(v));
 
 /** Error que puede ver cualquiera: el detalle técnico (función, texto de Postgres) va en cause, nunca en message. */

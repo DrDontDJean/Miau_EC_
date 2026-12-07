@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { after, connection } from 'next/server';
 import { buscarCacheado, quizasCacheado, registrarBusqueda } from '@/lib/datos';
-import { POR_PAGINA, TOPE_RESULTADOS, leerPagina } from '@/lib/catalogo';
+import { POR_PAGINA, TOPE_RESULTADOS, leerPagina, pasaDeLaUltima } from '@/lib/catalogo';
 import { leerOrden } from '@/lib/rutas';
 import { Paginacion } from '@/components/paginacion';
 import { RejillaProductos, tarjetaDeProducto } from '@/components/ofertas';
@@ -168,7 +168,7 @@ export async function VistaCatalogo({ base, cat, sp }: { base: string; cat: Cate
   const ruta = (cambio: Partial<EstadoCatalogo>) => rutaCatalogo(base, { ...estado, pagina: 1, ...cambio });
   // Una página que no existe (pagina=999 con 33 páginas) lleva a la última que sí existe. Dentro de <Suspense> la
   // respuesta ya empezó: Next lo hace con una redirección en el navegador (también sin JavaScript).
-  if (total > 0 && pagina > paginas) redirect(ruta({ pagina: paginas }));
+  if (total > 0 && pasaDeLaUltima(texto(sp.pagina), paginas)) redirect(ruta({ pagina: paginas }));
 
   const hayFiltros = comunes.stock || comunes.varias || comunes.tienda !== '' || precioMin !== null || precioMax !== null || Object.keys(filtros).length > 0;
   const sinFiltros: Partial<EstadoCatalogo> = { stock: false, varias: false, tienda: '', filtros: {}, precioMin: null, precioMax: null };

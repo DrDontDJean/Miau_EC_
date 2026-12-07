@@ -11,6 +11,8 @@
 // Falla ante: cualquier 5xx; un enlace interno que lleva a "no encontrado" (404, o la página de no encontrado servida
 // en streaming con 200); un enlace a /ir/ que no sea /ir/<número>[?pos=<número>]. Nunca sigue /ir/: registraría
 // salidas falsas a las tiendas. Una petición a la vez, con espera entre peticiones.
+// Una ficha enlazada que ya no existe solo es un error si, al final, la página que la enlazaba la sigue enlazando: las
+// fichas se piden muchos minutos después que sus listados y la ingesta puede retirar productos entre tanto.
 import { fechaCabecera } from './fecha-cabecera.mjs';
 
 const args = process.argv.slice(2);
@@ -25,6 +27,7 @@ const CATEGORIAS = ['laptops', 'televisores', 'celulares', 'refrigeradoras', 'la
 const cabeceras = { 'user-agent': 'DecideAqui-revisor-de-rutas', ...(process.env.VERCEL_BYPASS ? { 'x-vercel-protection-bypass': process.env.VERCEL_BYPASS } : {}) };
 const espera = (ms) => new Promise(r => setTimeout(r, ms));
 const errores = [];
+const fichasCaidas = [];              // { ruta, desde }: se confirman al final, volviendo a pedir la página de origen
 const visitadas = new Map();          // ruta → estado
 const IR = /^\/ir\/\d{1,18}(\?pos=\d{1,3})?$/;
 
@@ -68,6 +71,7 @@ async function visitar(ruta, desde) {
   const r = await pedir(ruta);
   visitadas.set(ruta, r.estado);
   if (r.estado === 'red' || r.estado >= 500) errores.push(`${ruta}: ${r.estado}${r.error ? ' ' + r.error : ''} (enlazada desde ${desde})`);
+  else if (r.noEncontrada && ruta.startsWith('/p/') && desde.startsWith('/')) fichasCaidas.push({ ruta, desde });
   else if (r.noEncontrada) errores.push(`${ruta}: no encontrada (enlazada desde ${desde})`);
   if (r.destino) {
     const interno = r.destino.startsWith(BASE) ? r.destino.slice(BASE.length) : r.destino;
@@ -132,8 +136,22 @@ while (pendientes.length) {
   for (const e of await visitar(ruta, desde)) if (!visitadas.has(e) && !esListado(e)) pendientes.push([e, ruta]);
 }
 
+// 5) Fichas que no se encontraron: ¿la página de origen todavía las enlaza? Si ya no (y sigue mostrando otras fichas,
+// para no confundirlo con una página que falló), el producto se retiró durante el recorrido.
+const retiradas = [];
+for (const { ruta, desde } of fichasCaidas) {
+  const r = await pedir(desde);
+  const ahora = r.estado === 200 && !r.noEncontrada ? enlaces(r.cuerpo) : [];
+  if (!ahora.includes(ruta) && ahora.some(e => e.startsWith('/p/'))) retiradas.push(`${ruta} (estaba en ${desde})`);
+  else errores.push(`${ruta}: no encontrada (enlazada desde ${desde})`);
+}
+
 const salidas = [...visitadas.values()].filter(v => v === 'no se sigue').length;
 console.log(`${visitadas.size} rutas revisadas (${fichas} fichas, ${salidas} enlaces de salida comprobados sin seguir) en ${BASE}`);
+if (retiradas.length) {
+  console.log(`\nℹ ${retiradas.length} ficha(s) retirada(s) durante el recorrido; ya no están enlazadas:`);
+  for (const x of retiradas) console.log('  ' + x);
+}
 if (errores.length) {
   console.log(`\n✖ ${errores.length} error(es):`);
   for (const e of errores) console.log('  ' + e);

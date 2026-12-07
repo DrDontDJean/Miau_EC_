@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { numerosVisibles } from '../src/components/paginacion';
-import { leerPagina, MAX_PAGINA } from '../src/lib/catalogo';
+import { leerPagina, pasaDeLaUltima, MAX_PAGINA } from '../src/lib/catalogo';
 
 describe('numerosVisibles', () => {
   it('con pocas páginas las muestra todas', () => {
@@ -40,5 +40,19 @@ describe('leerPagina', () => {
     expect(leerPagina(String(MAX_PAGINA))).toBe(MAX_PAGINA);
     expect(leerPagina(String(MAX_PAGINA + 50))).toBe(MAX_PAGINA);
     for (const malo of ['0', '-1', '1.5', 'x', '', null, undefined]) expect(leerPagina(malo as string | null | undefined)).toBe(1);
+  });
+});
+
+describe('pasaDeLaUltima', () => {
+  it('reconoce una página que no existe aunque leerPagina la recorte: con más de 1.000 resultados la última es la 42', () => {
+    expect(pasaDeLaUltima('999', MAX_PAGINA)).toBe(true);
+    expect(pasaDeLaUltima(String(MAX_PAGINA + 1), MAX_PAGINA)).toBe(true);
+    expect(pasaDeLaUltima('5', 3)).toBe(true);
+  });
+
+  it('no redirige las páginas que existen ni los valores que no son un número', () => {
+    expect(pasaDeLaUltima(String(MAX_PAGINA), MAX_PAGINA)).toBe(false);
+    expect(pasaDeLaUltima('1', 1)).toBe(false);
+    for (const v of ['', 'x', '-1', '0']) expect(pasaDeLaUltima(v, 3)).toBe(false);
   });
 });
