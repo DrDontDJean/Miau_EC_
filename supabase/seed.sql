@@ -9,6 +9,11 @@
 --
 -- plataforma 'sitemap': url_sitemap es el sitemap raíz o el índice; patron_producto es la expresión regular que,
 -- aplicada a la ruta de una URL del sitemap, dice que es una página de producto.
+-- Fotos bloqueadas (migración 4000): solo al crear la tienda; recargar la semilla no cambia la marca.
+insert into public.tienda (id, nombre, origen, plataforma, estado, fotos_bloqueadas) values
+  ('laganga', 'La Ganga', 'https://laganga.com', 'magento', 'activa', true)
+on conflict (id) do nothing;
+
 insert into public.tienda (id, nombre, origen, plataforma, estado, motivo_estado, origen_api, url_sitemap, patron_producto) values
   -- API pública: VTEX y WooCommerce
   ('comandato', 'Comandato',            'https://www.comandato.com',       'vtex',        'activa',      null, null, null, null),

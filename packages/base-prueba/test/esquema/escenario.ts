@@ -4,7 +4,7 @@ import type { Base } from '../../src/index.ts';
 export type Extra = { dominio?: string; precio_lista?: number; disponible?: boolean; ean?: string; modelo?: string; marca?: string };
 
 export const oferta = (sku: string, titulo: string, precio: number, extra: Extra = {}) => ({
-  sku_tienda: sku, titulo, url: `https://www.${extra.dominio ?? 'comandato.com'}/${sku}/p`, imagen_url: null,
+  sku_tienda: sku, titulo, url: `https://www.${extra.dominio ?? 'comandato.com'}/${sku}/p`, imagen_url: null as string | null,
   precio, precio_lista: extra.precio_lista ?? null, disponible: extra.disponible ?? true,
   ean: extra.ean ?? null, modelo: extra.modelo ?? null, marca: extra.marca ?? null, huella: `h-${sku}-${precio}`,
 });
