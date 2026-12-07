@@ -3,6 +3,7 @@ import { productosDestacados, tiendasActivas } from '@/lib/datos';
 import { RejillaProductos } from '@/components/ofertas';
 import { accionesTarjeta } from '@/components/acciones-tarjeta';
 import { RAPIDAS } from '@/lib/rapidas';
+import { FotoProducto } from '@/components/foto-producto';
 
 /** "A, B y C". */
 const lista = (nombres: string[]) => new Intl.ListFormat('es', { type: 'conjunction' }).format(nombres);
@@ -31,7 +32,7 @@ export default async function Inicio() {
             {escaparate.map((p, i) => (
               <li key={p.id} className={i === 1 ? 'w-2/5' : 'w-1/3'}>
                 <Link href={`/p/${p.id}`} className="block aspect-square rounded-full bg-white p-4 sm:p-6">
-                  {p.imagen_url && <img src={p.imagen_url} alt={p.titulo} referrerPolicy="no-referrer" className="size-full object-contain" />}
+                  <FotoProducto src={p.imagen_url} alt={p.titulo} />
                 </Link>
               </li>
             ))}

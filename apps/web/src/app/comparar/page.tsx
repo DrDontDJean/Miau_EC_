@@ -9,6 +9,7 @@ import { leerIds } from '@/lib/comparar';
 import { atributosCacheados, fichaProducto } from '@/lib/datos';
 import { ofertaMasBarata, precioTitular, senalDePrecio } from '@/lib/ofertas';
 import { QuitarDeComparacion, VaciarComparacion } from './controles';
+import { FotoProducto } from '@/components/foto-producto';
 
 export const metadata: Metadata = { title: 'Comparar productos', robots: { index: false, follow: true } };
 
@@ -56,7 +57,7 @@ async function Contenido({ searchParams }: { searchParams: PageProps<'/comparar'
             <th key={p.id} scope="col" className="px-2 pb-3 text-left align-top font-semibold">
               <div className="relative">
                 <div className="aspect-square rounded-lg border border-borde bg-white p-2">
-                  {p.imagen && <img src={p.imagen} alt="" referrerPolicy="no-referrer" className="size-full object-contain" />}
+                  <FotoProducto src={p.imagen} alt="" />
                 </div>
                 <div className="absolute right-1 top-1">{accionesTarjeta.esquina(tarjetaDeProducto(p))}</div>
               </div>

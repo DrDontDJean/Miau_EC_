@@ -7,6 +7,7 @@ import { cambioDePrecio, misDeseos, type Deseo } from '@/lib/deseos';
 import { diaCorto } from '@/lib/fechas';
 import { clienteServidor } from '@/lib/supabase-servidor';
 import { QuitarDeseo } from './quitar';
+import { FotoProducto } from '@/components/foto-producto';
 
 export const metadata: Metadata = { title: 'Mi lista de deseos' };
 
@@ -33,7 +34,7 @@ function Fila({ deseo: d }: { deseo: Deseo }) {
   return (
     <li className="flex gap-4 py-4">
       <div className="size-20 shrink-0 rounded-lg border border-borde bg-white p-1 sm:size-28">
-        {d.imagen && <img src={d.imagen} alt="" loading="lazy" referrerPolicy="no-referrer" className="size-full object-contain" />}
+        <FotoProducto src={d.imagen} alt="" loading="lazy" />
       </div>
       <div className="min-w-0 flex-1">
         <h2 className="font-semibold leading-snug wrap-anywhere">

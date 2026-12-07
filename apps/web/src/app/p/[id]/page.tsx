@@ -10,6 +10,7 @@ import { leido } from '@/lib/fechas';
 import { GraficoHistorial } from '@/components/grafico-historial';
 import { BotonDeseo } from '@/components/boton-deseo';
 import { BotonComparar } from '@/components/comparar';
+import { FotoProducto } from '@/components/foto-producto';
 
 // Con Cache Components hay que prerenderizar al menos un producto; el resto se genera
 // en la primera visita y queda en caché (ISR).
@@ -44,7 +45,7 @@ async function Ficha({ params }: { params: PageProps<'/p/[id]'>['params'] }) {
     <article className="grid items-start gap-6 lg:grid-cols-[1fr_21rem]">
       <section className="grid gap-6 rounded-2xl bg-superficie p-5 sm:grid-cols-[13rem_1fr] sm:p-6 lg:col-start-1">
         <div className="aspect-square rounded-lg bg-white p-2">
-          {p.imagen && <img src={p.imagen} alt={p.titulo} referrerPolicy="no-referrer" className="size-full object-contain" />}
+          <FotoProducto src={p.imagen} alt={p.titulo} />
         </div>
         <div className="flex flex-col gap-2">
           {p.marca && <Link href={`/buscar?q=${encodeURIComponent(p.marca)}`} className="w-fit text-sm font-semibold text-enlace hover:underline">{p.marca}</Link>}

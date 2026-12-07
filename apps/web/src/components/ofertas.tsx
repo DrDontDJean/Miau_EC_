@@ -2,6 +2,7 @@ import Link from 'next/link';
 import type { Oferta, Producto } from '@/lib/catalogo';
 import { leido } from '@/lib/fechas';
 import { ofertaMasBarata } from '@/lib/ofertas';
+import { FotoProducto } from '@/components/foto-producto';
 
 const usd = new Intl.NumberFormat('es-EC', { style: 'currency', currency: 'USD' });
 export const precio = (n: number | null) => (n === null ? '—' : usd.format(n));
@@ -43,7 +44,7 @@ export function TarjetaProducto({ datos: p, nivel = 'h2', esquina, pie }: { dato
   return (
     <article className="group relative flex h-full flex-col overflow-hidden rounded-lg border border-borde bg-superficie transition-colors hover:border-borde-control">
       <div className="relative aspect-square bg-white p-4">
-        {p.imagen && <img src={p.imagen} alt="" loading="lazy" referrerPolicy="no-referrer" className="size-full object-contain" />}
+        <FotoProducto src={p.imagen} alt="" loading="lazy" />
       </div>
       {/* Por encima del enlace que cubre toda la tarjeta. */}
       {esquina && <div className="absolute right-2 top-2 z-10">{esquina}</div>}
