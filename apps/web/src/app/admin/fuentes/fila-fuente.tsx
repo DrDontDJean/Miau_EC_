@@ -24,8 +24,8 @@ export function FilaFuente({ tienda }: { tienda: Tienda }) {
         <span className="text-sm">Patrón de producto (expresión regular)</span>
         <input type="text" name="patron_producto" defaultValue={tienda.patron_producto ?? ''} className={CAMPO} />
       </label>
-      {estado.error && <p role="alert" className="text-sm font-semibold text-[#b42318]">{estado.error}</p>}
-      {estado.mensaje && <p role="status" className="text-sm font-semibold text-[#1a7f37]">{estado.mensaje}</p>}
+      {estado.error && <p role="alert" className="text-sm font-semibold text-error">{estado.error}</p>}
+      {estado.mensaje && <p role="status" className="text-sm font-semibold text-exito">{estado.mensaje}</p>}
       <button type="submit" disabled={enviando}
         className="min-h-11 self-start rounded-lg border border-borde-control px-4 font-semibold transition-colors hover:bg-seccion disabled:opacity-50">
         {enviando ? 'Guardando…' : 'Guardar'}

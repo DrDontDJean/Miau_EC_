@@ -2,7 +2,7 @@
 export const CLASE_DESEO = 'flex min-h-12 w-full items-center justify-center gap-2 rounded-lg border border-borde-control px-4 font-bold transition-colors hover:bg-seccion disabled:opacity-50';
 
 // La foto de la tarjeta siempre es blanca, también con el tema oscuro.
-export const CLASE_CORAZON_TARJETA = 'grid size-11 place-items-center rounded-full border border-[#dde1e6] bg-white text-[#346a8f] shadow-sm transition-colors hover:bg-[#e7f6fa] disabled:opacity-60';
+export const CLASE_CORAZON_TARJETA = 'sobre-foto grid size-11 place-items-center rounded-full border border-[#dde1e6] bg-white text-[#346a8f] shadow-sm transition-colors hover:bg-[#e7f6fa] disabled:opacity-60';
 
 export function Corazon({ lleno = false }: { lleno?: boolean }) {
   return (

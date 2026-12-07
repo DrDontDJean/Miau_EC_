@@ -15,7 +15,7 @@ export function BotonCorazon({ productoId, titulo, guardado }: { productoId: str
       <button type="submit" disabled={enviando} aria-label={texto} title={guardado ? 'Quitar de mi lista' : 'Guardar en mi lista'} className={CLASE_CORAZON_TARJETA}>
         <Corazon lleno={enviando ? !guardado : guardado} />
       </button>
-      {estado.error && <p role="alert" className="mt-1 max-w-40 rounded-md bg-white p-2 text-xs font-semibold text-[#b42318] shadow">{estado.error}</p>}
+      {estado.error && <p role="alert" className="mt-1 max-w-40 rounded-md bg-white p-2 text-xs font-semibold text-peligro shadow">{estado.error}</p>}
     </form>
   );
 }

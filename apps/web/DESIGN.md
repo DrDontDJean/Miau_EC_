@@ -24,6 +24,10 @@ colors:
   pie: "#346a8f"
   en-pie: "#ffffff"
   resalte: "#e7f6fa"
+  error: "#b42318"
+  exito: "#1a7f37"
+  peligro: "#b42318"
+  peligro-fuerte: "#8f1c13"
   foco: "#1f1f33"
   serie-1: "#346a8f"
   serie-2: "#0e87a8"
@@ -242,6 +246,11 @@ Fondo gris neutro, paneles blancos, azul acero para la casa y la acción, cian c
 - **Tinta profunda** (`--en-cian`): lo único que va sobre cian (5.84:1).
 - **Resalte** (`--resalte`): fondo de la fila de la oferta más barata (cian al 10 % sobre blanco, opaco).
 
+### Estados
+- **Error** (`--error` #b42318; oscuro #ff9a8f, 6.83:1 sobre superficie): mensajes y bordes de campo o de acción destructiva.
+- **Éxito** (`--exito` #1a7f37; oscuro #6fd08c, 7.37:1): confirmaciones del panel.
+- **Peligro** (`--peligro` #b42318 y `--peligro-fuerte`, iguales en los dos temas): botón sólido de borrar con texto blanco. Nunca un color escrito a mano en un componente.
+
 ### Neutral
 - **Gris página** (`--fondo` #eef0f3): fondo de todas las páginas.
 - **Gris sección** (`--seccion` #e3e6eb): chips de la ficha, hover de controles secundarios, esqueleto, cabecera de la tabla de tiendas.
@@ -315,7 +324,7 @@ Contenedor central de 1152 px (`max-w-6xl`) con 16 px de margen lateral; franja,
 - **Ficha:** dos columnas desde 1024 px: a la izquierda los paneles de producto, ofertas e historial; a la derecha un recuadro de precio de 21rem fijo (`sticky`) al desplazarse. En móvil todo se apila.
 - **Rejilla de productos:** 2 columnas en móvil, 3 desde 640 px, 4 desde 1024 px y 5 desde 1280 px fuera de la búsqueda.
 - **Fila de oferta:** en escritorio cuatro columnas (tienda 10rem, título flexible, precio, botón 10rem). En móvil, tienda y precio arriba; título y botón a todo el ancho debajo.
-- **Cabecera:** fija desde 640 px. Las pestañas de categorías se ocultan en portada y búsqueda, porque allí la banda ya ofrece las categorías.
+- **Cabecera:** fija desde 640 px. Hasta 767 px: logotipo y buscador; los accesos van en la barra inferior. De 768 a 1023 px: logotipo y accesos en una fila, buscador debajo. Desde 1024 px: una sola fila. Las pestañas de categorías se ocultan en portada y búsqueda, porque allí la banda ya ofrece las categorías.
 - **Historial:** SVG de 480 × 230 que se encoge; el eje sube a 16 px en móvil y baja a 11 px desde 640 px (en unidades del SVG).
 
 Todo control pulsable mide al menos 44 px de alto.
@@ -342,7 +351,13 @@ Quedan dos excepciones pequeñas: el detalle "Aquí" del logotipo (6 px) y la ca
 Primera línea de la cabecera, fondo acero fuerte, texto `--en-cabecera-suave` de 0.75rem en mayúsculas con icono por hecho: "Precios actualizados el {día}, {hora}", "Precios oficiales de cada tienda", "Sin resultados pagados". Centrada desde 640 px; en móvil se desliza en horizontal sin barra visible.
 
 ### Cabecera y buscador
-Fondo acero, logotipo "Decide" en blanco con "Aquí" sobre cian, buscador en píldora (campo blanco con lupa y marcador "¿Qué está buscando?", botón cian "Buscar") y enlace "Tiendas" con icono desde 768 px. Formulario GET que funciona sin JavaScript.
+Fondo acero, logotipo "Decide" en blanco con "Aquí" sobre cian, buscador en píldora (campo blanco con lupa y marcador "¿Qué está buscando?", botón cian "Buscar"). Formulario GET que funciona sin JavaScript. En el teléfono el buscador va solo en su fila.
+
+### Accesos y barra inferior
+- **Computadora y tableta (desde 768 px):** "Tiendas", "Mi lista" e "Ingresar" / "Mi cuenta", con icono arriba y texto de 0.75rem debajo, a la derecha de la cabecera. Actual o al pasar el cursor: fondo acero fuerte. Nunca el correo.
+- **Teléfono:** barra fija inferior de 60 px en acero fuerte con "Inicio", "Tiendas", "Mi lista" e "Ingresar" / "Mi cuenta". La opción actual va en blanco con tinta. La barra de comparación se apila encima.
+- El acceso de administradores no va en la cabecera: está en el pie, en "Información".
+- "Mi lista" se muestra también sin sesión y lleva a ingresar para volver a la lista.
 
 ### Pestañas de categorías
 Fila centrada bajo el buscador, 44 px, mayúsculas con 0.08em. Inactiva en `--en-cabecera-suave` con subrayado blanco translúcido al pasar el cursor; activa en blanco con subrayado inferior de 3 px y `aria-current`.

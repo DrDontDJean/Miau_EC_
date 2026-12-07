@@ -17,7 +17,7 @@ export function FormularioBusqueda({ q = '' }: { q?: string }) {
         placeholder="¿Qué está buscando?"
         className="buscador-campo h-11 min-w-0 flex-1 rounded-l-full border-0 bg-white pr-4 pl-11 text-base text-[#36364f] placeholder:text-[#5f6070]"
       />
-      <button type="submit" className="h-11 rounded-r-full bg-cian px-5 font-semibold text-en-cian transition-[filter] hover:brightness-95">
+      <button type="submit" className="h-11 rounded-r-full bg-cian px-[min(1.25rem,5.5vw)] font-semibold text-en-cian transition-[filter] hover:brightness-95">
         Buscar
       </button>
     </form>
@@ -87,7 +87,7 @@ function FormularioConSugerencias({ q }: { q: string }) {
         }}
         className="buscador-campo h-11 min-w-0 flex-1 rounded-l-full border-0 bg-white pr-4 pl-11 text-base text-[#36364f] placeholder:text-[#5f6070]"
       />
-      <button type="submit" className="h-11 rounded-r-full bg-cian px-5 font-semibold text-en-cian transition-[filter] hover:brightness-95">
+      <button type="submit" className="h-11 rounded-r-full bg-cian px-[min(1.25rem,5.5vw)] font-semibold text-en-cian transition-[filter] hover:brightness-95">
         Buscar
       </button>
       <ul

@@ -1,6 +1,7 @@
 'use client';
 
 import { useActionState, useState } from 'react';
+import { useFocoConfirmacion } from '@/components/foco-confirmacion';
 import { corregirProducto, ocultarProducto, type EstadoAdmin } from '../acciones-panel';
 import type { ProductoAdmin } from '@/lib/admin-datos';
 
@@ -10,19 +11,20 @@ export function FilaProducto({ producto, categorias }: { producto: ProductoAdmin
   const [edit, accionEdit, enviandoEdit] = useActionState<EstadoAdmin, FormData>(corregirProducto, {});
   const [oc, accionOcultar, enviandoOcultar] = useActionState<EstadoAdmin, FormData>(ocultarProducto, {});
   const [confirmando, setConfirmando] = useState(false);
+  const { disparador, panel } = useFocoConfirmacion(confirmando);
   const [motivo, setMotivo] = useState('');
 
   return (
     <div className="rounded-xl border border-borde p-4">
       <div className="flex flex-wrap items-start justify-between gap-2">
-        <div>
+        <div className="min-w-0 wrap-anywhere">
           <p className="font-semibold">{producto.titulo}</p>
           <p className="text-sm text-suave">
             {producto.id} · {producto.num_tiendas} tienda(s){producto.oculto && <> · oculto: {producto.motivo_oculto}</>}
           </p>
         </div>
         {!confirmando && (
-          <button type="button" onClick={() => setConfirmando(true)}
+          <button type="button" ref={disparador} onClick={() => setConfirmando(true)}
             className="min-h-11 rounded-lg border border-borde-control px-3 font-semibold transition-colors hover:bg-seccion">
             {producto.oculto ? 'Mostrar' : 'Ocultar'}
           </button>
@@ -30,7 +32,7 @@ export function FilaProducto({ producto, categorias }: { producto: ProductoAdmin
       </div>
 
       {confirmando && (
-        <form action={accionOcultar} className="mt-3 flex flex-col gap-2 rounded-lg bg-seccion p-3">
+        <form ref={panel} action={accionOcultar} className="mt-3 flex flex-col gap-2 rounded-lg bg-seccion p-3">
           <input type="hidden" name="id" value={producto.id} />
           <input type="hidden" name="oculto" value={producto.oculto ? '0' : '1'} />
           {!producto.oculto && (
@@ -39,7 +41,7 @@ export function FilaProducto({ producto, categorias }: { producto: ProductoAdmin
               <input type="text" name="motivo" required minLength={3} maxLength={300} value={motivo} onChange={e => setMotivo(e.target.value)} className={CAMPO} />
             </label>
           )}
-          {oc.error && <p role="alert" className="text-sm font-semibold text-[#b42318]">{oc.error}</p>}
+          {oc.error && <p role="alert" className="text-sm font-semibold text-error">{oc.error}</p>}
           <div className="flex gap-2">
             <button type="submit" disabled={enviandoOcultar || (!producto.oculto && motivo.trim().length < 3)}
               className="min-h-11 rounded-lg bg-accion px-4 font-semibold text-en-accion disabled:opacity-50">
@@ -72,8 +74,8 @@ export function FilaProducto({ producto, categorias }: { producto: ProductoAdmin
           {enviandoEdit ? 'Guardando…' : 'Guardar'}
         </button>
       </form>
-      {edit.error && <p role="alert" className="mt-2 text-sm font-semibold text-[#b42318]">{edit.error}</p>}
-      {edit.mensaje && <p role="status" className="mt-2 text-sm font-semibold text-[#1a7f37]">{edit.mensaje}</p>}
+      {edit.error && <p role="alert" className="mt-2 text-sm font-semibold text-error">{edit.error}</p>}
+      {edit.mensaje && <p role="status" className="mt-2 text-sm font-semibold text-exito">{edit.mensaje}</p>}
     </div>
   );
 }

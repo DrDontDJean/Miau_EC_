@@ -18,8 +18,8 @@ export function PanelAdmin({ activa, sesion, children }: { activa: string; sesio
       <div>
         <div className="flex flex-wrap items-center justify-between gap-3">
           <h1 className="text-3xl font-extrabold tracking-tight">Administración</h1>
-          <div className="flex items-center gap-3">
-            <span className="text-sm text-suave">{sesion.correo}</span>
+          <div className="flex min-w-0 flex-wrap items-center gap-3">
+            <span className="min-w-0 text-sm text-suave wrap-anywhere">{sesion.correo}</span>
             <form action={cerrarSesion}>
               <button type="submit" className="min-h-11 rounded-lg border border-borde-control px-4 font-semibold transition-colors hover:bg-seccion">
                 Cerrar sesión
@@ -33,7 +33,7 @@ export function PanelAdmin({ activa, sesion, children }: { activa: string; sesio
               <li key={p.href}>
                 <Link href={p.href} aria-current={p.href === activa ? 'page' : undefined}
                   className={`-mb-px flex min-h-11 items-center whitespace-nowrap border-b-[3px] px-3 font-semibold ${
-                    p.href === activa ? 'border-accion' : 'border-transparent text-suave hover:text-texto'}`}>
+                    p.href === activa ? 'border-borde-accion' : 'border-transparent text-suave hover:text-texto'}`}>
                   {p.etiqueta}
                 </Link>
               </li>

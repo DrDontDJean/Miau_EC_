@@ -36,7 +36,7 @@ function Fila({ deseo: d }: { deseo: Deseo }) {
         {d.imagen && <img src={d.imagen} alt="" loading="lazy" referrerPolicy="no-referrer" className="size-full object-contain" />}
       </div>
       <div className="min-w-0 flex-1">
-        <h2 className="font-semibold leading-snug">
+        <h2 className="font-semibold leading-snug wrap-anywhere">
           {hayOfertas ? <Link href={`/p/${d.productoId}`} className="hover:underline">{d.titulo}</Link> : d.titulo}
         </h2>
         {!hayOfertas ? <p className="mt-1 text-sm font-semibold text-suave">Sin ofertas en este momento</p>

@@ -2,9 +2,9 @@ import type { Metadata } from 'next';
 import { Hanken_Grotesk } from 'next/font/google';
 import Link from 'next/link';
 import { Suspense } from 'react';
+import { Accesos, AccesosConRuta, BarraInferior, BarraInferiorConRuta } from '@/components/accesos';
 import { Buscador, FormularioBusqueda, Pestanas } from '@/components/buscador';
 import { BarraComparar } from '@/components/comparar';
-import { Corazon } from '@/components/corazon';
 import { usuarioActual } from '@/lib/cuenta';
 import { tiendasActivas } from '@/lib/datos';
 import { diaCorto, horaCorta } from '@/lib/fechas';
@@ -43,30 +43,13 @@ async function FranjaHechos({ claseFondo }: { claseFondo: string }) {
   );
 }
 
-/** Lee la sesión de Supabase Auth: va en su propio Suspense para que el resto de la cabecera siga estática. */
-async function AccesoCuenta() {
-  const usuario = await usuarioActual();
-  if (usuario) {
-    return (
-      <>
-      <Link href="/cuenta/lista" className="flex min-h-11 min-w-11 items-center justify-center gap-2 font-semibold hover:underline">
-        <Corazon />
-        <span className="sr-only sm:not-sr-only">Mi lista</span>
-      </Link>
-      <Link href="/cuenta" className="flex min-h-11 items-center gap-2 font-semibold hover:underline">
-        <svg viewBox="0 0 24 24" aria-hidden="true" className="size-5 fill-none stroke-current" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round"><path d="M12 12a4 4 0 1 0 0-8a4 4 0 0 0 0 8M4 21a8 8 0 0 1 16 0" /></svg>
-        <span className="hidden sm:inline">{usuario.correo}</span>
-        <span className="sm:hidden">Mi cuenta</span>
-      </Link>
-      </>
-    );
-  }
-  return (
-    <Link href="/cuenta/ingresar" className="flex min-h-11 items-center gap-2 font-semibold hover:underline">
-      <svg viewBox="0 0 24 24" aria-hidden="true" className="size-5 fill-none stroke-current" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round"><path d="M12 12a4 4 0 1 0 0-8a4 4 0 0 0 0 8M4 21a8 8 0 0 1 16 0" /></svg>
-      Ingresar
-    </Link>
-  );
+/** La sesión de Supabase Auth va en su propio Suspense para que el resto de la cabecera siga estática. */
+async function AccesosSesion() {
+  return <AccesosConRuta conSesion={(await usuarioActual()) !== null} />;
+}
+
+async function BarraSesion() {
+  return <BarraInferiorConRuta conSesion={(await usuarioActual()) !== null} />;
 }
 
 export default function RootLayout({ children }: LayoutProps<'/'>) {
@@ -75,7 +58,7 @@ export default function RootLayout({ children }: LayoutProps<'/'>) {
       <body className="flex min-h-dvh flex-col font-sans">
         <header className="en-cabecera top-0 z-10 bg-cabecera text-en-cabecera sm:sticky">
           <FranjaHechos claseFondo="bg-cabecera-fuerte text-en-cabecera-suave" />
-          <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-8 gap-y-2 px-4 py-3">
+          <div className="mx-auto grid max-w-6xl grid-cols-1 items-center gap-x-6 gap-y-2 px-4 py-3 md:grid-cols-[minmax(0,1fr)_auto] lg:grid-cols-[auto_minmax(0,1fr)_auto] lg:gap-x-8">
             <div className="flex items-center gap-4">
               <Link href="/" className="flex h-11 items-center text-2xl font-extrabold tracking-tight whitespace-nowrap">
                 Decide<span className="ml-0.5 rounded-md bg-cian px-1.5 text-en-cian">Aquí</span>
@@ -84,27 +67,14 @@ export default function RootLayout({ children }: LayoutProps<'/'>) {
               <span aria-hidden="true" className="hidden h-7 w-px bg-white/30 md:block" />
               <img src="/marca/bidata.png" alt="Bi-DATA" width={1280} height={332} className="hidden h-7 w-auto brightness-0 invert md:block" />
             </div>
-            <div className="flex min-w-0 flex-1 basis-64 justify-center">
+            <div className="flex min-w-0 justify-center md:col-span-2 md:row-start-2 lg:col-span-1 lg:col-start-2 lg:row-start-1">
               <div className="flex w-full max-w-2xl">
                 <Suspense fallback={<FormularioBusqueda />}><Buscador /></Suspense>
               </div>
             </div>
-            <nav aria-label="Accesos" className="flex items-center gap-x-6">
-              <Link href="/tiendas" className="hidden min-h-11 items-center gap-2 font-semibold hover:underline md:flex">
-                <svg viewBox="0 0 24 24" aria-hidden="true" className="size-5 fill-none stroke-current" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round"><path d="M3 9l2-5h14l2 5M4 9v11h16V9M3 9h18M9 20v-6h6v6" /></svg>
-                Tiendas
-              </Link>
-              <Suspense fallback={<span className="hidden min-h-11 items-center gap-2 font-semibold md:flex">Ingresar</span>}>
-                <AccesoCuenta />
-              </Suspense>
-              <Link href="/admin" className="group flex min-h-11 items-center gap-2.5">
-                <svg viewBox="0 0 24 24" aria-hidden="true" className="size-7 shrink-0 fill-none stroke-current" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"><path d="M12 12a4 4 0 1 0 0-8a4 4 0 0 0 0 8M4 21a8 8 0 0 1 16 0" /></svg>
-                <span className="flex flex-col leading-tight">
-                  <span className="text-xs text-en-cabecera-suave">Administradores</span>
-                  <span className="text-sm font-semibold group-hover:underline">Iniciar sesión</span>
-                </span>
-              </Link>
-            </nav>
+            <Suspense fallback={<Accesos conSesion={false} />}>
+              <AccesosSesion />
+            </Suspense>
           </div>
           <Pestanas />
         </header>
@@ -112,7 +82,7 @@ export default function RootLayout({ children }: LayoutProps<'/'>) {
         <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-6 sm:py-8">{children}</main>
 
         <footer className="en-cabecera bg-pie text-en-pie">
-          <div className="mx-auto grid max-w-6xl gap-8 px-4 py-10 sm:grid-cols-[2fr_1fr_1fr]">
+          <div className="mx-auto grid max-w-6xl gap-8 px-4 py-10 wrap-anywhere sm:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_minmax(0,1fr)]">
             <div>
               <p className="text-xl font-extrabold tracking-tight">
                 Decide<span className="ml-0.5 rounded-md bg-cian px-1.5 text-en-cian">Aquí</span>
@@ -135,6 +105,7 @@ export default function RootLayout({ children }: LayoutProps<'/'>) {
               <ul className="mt-2 text-sm">
                 <li><Link href="/tiendas" className="flex min-h-11 items-center underline-offset-4 hover:underline sm:min-h-8">Tiendas</Link></li>
                 <li><Link href="/privacidad" className="flex min-h-11 items-center underline-offset-4 hover:underline sm:min-h-8">Privacidad</Link></li>
+                <li><Link href="/admin" className="flex min-h-11 items-center underline-offset-4 hover:underline sm:min-h-8">Administradores</Link></li>
               </ul>
             </nav>
           </div>
@@ -152,6 +123,9 @@ export default function RootLayout({ children }: LayoutProps<'/'>) {
           </div>
         </footer>
         <Suspense fallback={null}><BarraComparar /></Suspense>
+        <Suspense fallback={<BarraInferior conSesion={false} />}>
+          <BarraSesion />
+        </Suspense>
       </body>
     </html>
   );

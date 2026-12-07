@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { useActionState, useState } from 'react';
 import { registrarse, type EstadoCuenta } from '../acciones';
 
-const CAMPO = 'min-h-11 rounded-lg border border-borde-control bg-superficie px-3 text-base aria-invalid:border-[#b42318]';
+const CAMPO = 'min-h-11 rounded-lg border border-borde-control bg-superficie px-3 text-base aria-invalid:border-error';
 
 export function FormularioRegistro() {
   const [estado, accion, enviando] = useActionState<EstadoCuenta, FormData>(registrarse, {});
@@ -38,7 +38,7 @@ export function FormularioRegistro() {
           Acepto la <Link href="/privacidad" className="font-semibold text-enlace underline">política de privacidad</Link>.
         </span>
       </label>
-      {error && <p id="error-registro" role="alert" className="text-sm font-semibold text-[#b42318]">{error}</p>}
+      {error && <p id="error-registro" role="alert" className="text-sm font-semibold text-error">{error}</p>}
       <button type="submit" disabled={enviando || !correo.trim() || !clave || !acepta}
         className={`mt-2 min-h-11 rounded-lg bg-accion px-4 font-semibold text-en-accion transition-colors enabled:hover:bg-accion-fuerte disabled:opacity-50 ${enviando ? 'disabled:cursor-wait' : 'disabled:cursor-not-allowed'}`}>
         {enviando ? 'Creando cuenta…' : 'Crear cuenta'}

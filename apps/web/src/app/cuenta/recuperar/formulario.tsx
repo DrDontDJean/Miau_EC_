@@ -3,7 +3,7 @@
 import { useActionState, useState } from 'react';
 import { pedirRecuperacion, type EstadoCuenta } from '../acciones';
 
-const CAMPO = 'min-h-11 rounded-lg border border-borde-control bg-superficie px-3 text-base aria-invalid:border-[#b42318]';
+const CAMPO = 'min-h-11 rounded-lg border border-borde-control bg-superficie px-3 text-base aria-invalid:border-error';
 
 export function FormularioRecuperar() {
   const [estado, accion, enviando] = useActionState<EstadoCuenta, FormData>(pedirRecuperacion, {});
@@ -20,7 +20,7 @@ export function FormularioRecuperar() {
         <input type="email" name="correo" autoComplete="username" required value={correo} onChange={(e) => setCorreo(e.target.value)}
           aria-invalid={estado.error ? true : undefined} aria-describedby={estado.error ? 'error-recuperar' : undefined} className={CAMPO} />
       </label>
-      {estado.error && <p id="error-recuperar" role="alert" className="text-sm font-semibold text-[#b42318]">{estado.error}</p>}
+      {estado.error && <p id="error-recuperar" role="alert" className="text-sm font-semibold text-error">{estado.error}</p>}
       <button type="submit" disabled={enviando || !correo.trim()}
         className={`mt-2 min-h-11 rounded-lg bg-accion px-4 font-semibold text-en-accion transition-colors enabled:hover:bg-accion-fuerte disabled:opacity-50 ${enviando ? 'disabled:cursor-wait' : 'disabled:cursor-not-allowed'}`}>
         {enviando ? 'Enviando…' : 'Enviar enlace'}

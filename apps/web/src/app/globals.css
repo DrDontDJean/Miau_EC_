@@ -28,6 +28,11 @@
   --en-cabecera-suave: #dde7ee;
   /* Fondo de la oferta más barata: cian al 10 % sobre blanco, opaco para no mezclarse con el fondo. */
   --resalte: #e7f6fa;
+  /* Mensajes y bordes de error y éxito: cambian en oscuro. El botón de borrar es rojo sólido en los dos temas. */
+  --error: #b42318;
+  --exito: #1a7f37;
+  --peligro: #b42318;
+  --peligro-fuerte: #8f1c13;
   /* Series del historial: seis colores de la paleta con 3,5:1 o más sobre blanco; el nombre y el precio van siempre en la leyenda. */
   --serie-1: #346a8f;
   --serie-2: #0e87a8;
@@ -54,6 +59,8 @@
     --pie: #346a8f;
     --foco: #13a9cf;
     --resalte: #1f3a4a;
+    --error: #ff9a8f;
+    --exito: #6fd08c;
     --serie-1: #7fb2d4;
     --serie-2: #13a9cf;
     --serie-3: #cfb8aa;
@@ -85,6 +92,10 @@
   --color-en-cabecera: var(--en-cabecera);
   --color-en-cabecera-suave: var(--en-cabecera-suave);
   --color-resalte: var(--resalte);
+  --color-error: var(--error);
+  --color-exito: var(--exito);
+  --color-peligro: var(--peligro);
+  --color-peligro-fuerte: var(--peligro-fuerte);
   --color-pie: var(--pie);
   --color-en-pie: var(--en-pie);
   --font-sans: var(--fuente), system-ui, sans-serif;
@@ -97,6 +108,12 @@ body {
   scrollbar-color: var(--arena) transparent;
 }
 
+/* La cabecera fija y las barras inferiores no deben tapar lo que recibe el foco con el teclado. */
+html { scroll-padding-bottom: 9rem; }
+@media (min-width: 640px) { html { scroll-padding-top: 13rem; } }
+@media (min-width: 768px) { html { scroll-padding-bottom: 5rem; } }
+@media (min-width: 1024px) { html { scroll-padding-top: 10rem; } }
+
 h1, h2, h3 { text-wrap: balance; }
 p { text-wrap: pretty; }
 
@@ -106,6 +123,7 @@ a { text-underline-offset: 0.2em; }
 
 :focus-visible { outline: 2px solid var(--foco); outline-offset: 2px; }
 .sobre-oscuro :focus-visible { outline-color: var(--cian); }
+.sobre-foto:focus-visible { outline-color: #1f1f33; }
 /* Sobre el acero de la cabecera el foco va en blanco (5,83:1); el cian no llega a 3:1. */
 .en-cabecera :focus-visible { outline-color: var(--en-cabecera); }
 

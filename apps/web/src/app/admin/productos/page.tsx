@@ -23,7 +23,7 @@ async function Contenido({ searchParams }: { searchParams: Promise<Record<string
           <label className="flex-1">
             <span className="sr-only">Buscar por título o id</span>
             <input type="search" name="q" defaultValue={q} placeholder="Título o id del producto" minLength={3}
-              className="min-h-11 w-full rounded-lg border border-borde-control bg-superficie px-3" />
+              className="min-h-11 w-full rounded-lg border border-borde-control bg-superficie px-3 placeholder:text-suave" />
           </label>
           <button type="submit" className="min-h-11 rounded-lg bg-accion px-4 font-semibold text-en-accion">Buscar</button>
         </form>

@@ -13,7 +13,7 @@ export function QuitarDeseo({ productoId, titulo }: { productoId: string; titulo
         className="min-h-11 rounded-lg border border-borde-control px-4 text-sm font-semibold transition-colors hover:bg-seccion disabled:opacity-50">
         {enviando ? 'Quitando…' : 'Quitar'}
       </button>
-      {estado.error && <p role="alert" className="mt-2 text-sm font-semibold text-[#b42318]">{estado.error}</p>}
+      {estado.error && <p role="alert" className="mt-2 text-sm font-semibold text-error">{estado.error}</p>}
     </form>
   );
 }

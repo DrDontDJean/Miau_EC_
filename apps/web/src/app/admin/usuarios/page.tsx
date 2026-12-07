@@ -17,9 +17,9 @@ async function Contenido() {
           Nadie puede quitarse su propio rol de administrador, ni el sitio puede quedarse sin ninguno.
         </p>
         <div className="mt-4 overflow-x-auto">
-          <table className="w-full min-w-[640px] text-left text-sm">
-            <thead><tr className="border-b border-borde text-suave"><th className="py-2 pr-4">Correo</th><th className="py-2 pr-4">Alta</th><th className="py-2 pr-4">Rol</th><th className="py-2 pr-4">Último ingreso</th><th className="py-2">Acción</th></tr></thead>
-            <tbody>
+          <table className="w-full text-left text-sm max-md:block md:min-w-[640px]">
+            <thead className="max-md:sr-only"><tr className="border-b border-borde text-suave"><th className="py-2 pr-4">Correo</th><th className="py-2 pr-4">Alta</th><th className="py-2 pr-4">Rol</th><th className="py-2 pr-4">Último ingreso</th><th className="py-2">Acción</th></tr></thead>
+            <tbody className="max-md:block">
               {usuarios.map(u => <FilaUsuario key={u.id} usuario={u} />)}
             </tbody>
           </table>

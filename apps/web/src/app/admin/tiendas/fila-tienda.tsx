@@ -1,6 +1,7 @@
 'use client';
 
 import { useActionState, useState } from 'react';
+import { useFocoConfirmacion } from '@/components/foco-confirmacion';
 import { actualizarTienda, cambiarEstadoTienda, type EstadoAdmin } from '../acciones-panel';
 import type { FilaResumenTienda, FilaUltimaCorrida, Tienda } from '@/lib/admin-datos';
 import { FichaTienda } from './ficha';
@@ -11,6 +12,7 @@ export function FilaTienda({ tienda, cifras, corrida }: { tienda: Tienda; cifras
   const [edit, accionEdit, enviandoEdit] = useActionState<EstadoAdmin, FormData>(actualizarTienda, {});
   const [estado, accionEstado, enviandoEstado] = useActionState<EstadoAdmin, FormData>(cambiarEstadoTienda, {});
   const [confirmando, setConfirmando] = useState(false);
+  const { disparador, panel } = useFocoConfirmacion(confirmando);
   const [motivo, setMotivo] = useState('');
   const pausada = tienda.estado === 'pausada';
   const sinPermiso = tienda.estado === 'sin_permiso';
@@ -18,14 +20,14 @@ export function FilaTienda({ tienda, cifras, corrida }: { tienda: Tienda; cifras
   return (
     <div className="rounded-xl border border-borde p-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <div>
+        <div className="min-w-0 wrap-anywhere">
           <p className="font-semibold">{tienda.nombre}</p>
           <p className="text-sm text-suave">{tienda.id} · {tienda.plataforma} · estado: {tienda.estado}
             {tienda.motivo_estado && <> ({tienda.motivo_estado})</>}
           </p>
         </div>
         {!sinPermiso && !confirmando && (
-          <button type="button" onClick={() => setConfirmando(true)}
+          <button type="button" ref={disparador} onClick={() => setConfirmando(true)}
             className="min-h-11 rounded-lg border border-borde-control px-3 font-semibold transition-colors hover:bg-seccion">
             {pausada ? 'Activar' : 'Pausar'}
           </button>
@@ -33,14 +35,14 @@ export function FilaTienda({ tienda, cifras, corrida }: { tienda: Tienda; cifras
       </div>
 
       {confirmando && (
-        <form action={accionEstado} className="mt-3 flex flex-col gap-2 rounded-lg bg-seccion p-3">
+        <form ref={panel} action={accionEstado} className="mt-3 flex flex-col gap-2 rounded-lg bg-seccion p-3">
           <input type="hidden" name="id" value={tienda.id} />
           <input type="hidden" name="estado" value={pausada ? 'activa' : 'pausada'} />
           <label className="flex flex-col gap-1">
             <span className="text-sm font-semibold">Motivo (obligatorio)</span>
             <input type="text" name="motivo" required minLength={3} maxLength={300} value={motivo} onChange={e => setMotivo(e.target.value)} className={CAMPO} />
           </label>
-          {estado.error && <p role="alert" className="text-sm font-semibold text-[#b42318]">{estado.error}</p>}
+          {estado.error && <p role="alert" className="text-sm font-semibold text-error">{estado.error}</p>}
           <div className="flex gap-2">
             <button type="submit" disabled={enviandoEstado || motivo.trim().length < 3}
               className="min-h-11 rounded-lg bg-accion px-4 font-semibold text-en-accion disabled:opacity-50">
@@ -70,8 +72,8 @@ export function FilaTienda({ tienda, cifras, corrida }: { tienda: Tienda; cifras
           {enviandoEdit ? 'Guardando…' : 'Guardar'}
         </button>
       </form>
-      {edit.error && <p role="alert" className="mt-2 text-sm font-semibold text-[#b42318]">{edit.error}</p>}
-      {edit.mensaje && <p role="status" className="mt-2 text-sm font-semibold text-[#1a7f37]">{edit.mensaje}</p>}
+      {edit.error && <p role="alert" className="mt-2 text-sm font-semibold text-error">{edit.error}</p>}
+      {edit.mensaje && <p role="status" className="mt-2 text-sm font-semibold text-exito">{edit.mensaje}</p>}
       <FichaTienda tienda={tienda} cifras={cifras} corrida={corrida} />
     </div>
   );

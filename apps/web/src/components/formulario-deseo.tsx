@@ -22,7 +22,7 @@ export function FormularioDeseo({ productoId, guardado }: { productoId: string; 
           Está en su lista. <Link href="/cuenta/lista" className="font-semibold text-enlace underline">Ver mi lista</Link>
         </p>
       )}
-      {estado.error && <p role="alert" className="text-sm font-semibold text-[#b42318]">{estado.error}</p>}
+      {estado.error && <p role="alert" className="text-sm font-semibold text-error">{estado.error}</p>}
     </div>
   );
 }

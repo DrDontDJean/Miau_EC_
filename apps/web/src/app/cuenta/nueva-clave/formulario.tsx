@@ -3,7 +3,7 @@
 import { useActionState, useState } from 'react';
 import { establecerNuevaClave, type EstadoCuenta } from '../acciones';
 
-const CAMPO = 'min-h-11 rounded-lg border border-borde-control bg-superficie px-3 text-base aria-invalid:border-[#b42318]';
+const CAMPO = 'min-h-11 rounded-lg border border-borde-control bg-superficie px-3 text-base aria-invalid:border-error';
 
 export function FormularioNuevaClave() {
   const [estado, accion, enviando] = useActionState<EstadoCuenta, FormData>(establecerNuevaClave, {});
@@ -17,7 +17,7 @@ export function FormularioNuevaClave() {
           aria-invalid={estado.error ? true : undefined} aria-describedby={estado.error ? 'error-nueva-clave' : undefined} className={CAMPO} />
         <span className="text-xs text-suave">Al menos 10 caracteres.</span>
       </label>
-      {estado.error && <p id="error-nueva-clave" role="alert" className="text-sm font-semibold text-[#b42318]">{estado.error}</p>}
+      {estado.error && <p id="error-nueva-clave" role="alert" className="text-sm font-semibold text-error">{estado.error}</p>}
       <button type="submit" disabled={enviando || !clave}
         className={`mt-2 min-h-11 rounded-lg bg-accion px-4 font-semibold text-en-accion transition-colors enabled:hover:bg-accion-fuerte disabled:opacity-50 ${enviando ? 'disabled:cursor-wait' : 'disabled:cursor-not-allowed'}`}>
         {enviando ? 'Guardando…' : 'Guardar contraseña'}
