@@ -3,7 +3,10 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import { crearBase, crearUsuario, type Base } from '../../src/index.ts';
 import { escenarioBase } from './escenario.ts';
 
-type Fila = { producto_id: string; precio_desde: string | null; precio_al_guardar: string | null; num_tiendas: number };
+type Fila = {
+  producto_id: string; precio_desde: string | null; precio_al_guardar: string | null; num_tiendas: number;
+  oferta_id: number | string | null; tienda: string | null; guardado_en: Date;
+};
 
 describe('lista de deseos', () => {
   let base: Base;
@@ -25,6 +28,7 @@ describe('lista de deseos', () => {
     como(usuario, async () => (await base.uno<{ e: boolean }>(`select public.es_deseo($1) e`, [id]))!.e);
 
   it.each([
+    `select public.restaurar_deseo(gen_random_uuid(), 1, now())`,
     `select public.guardar_deseo(gen_random_uuid())`, `select public.quitar_deseo(gen_random_uuid())`,
     `select public.es_deseo(gen_random_uuid())`, `select * from public.mis_deseos()`, `select * from public.deseo`,
   ])('anon no puede: %s', async sql => {
@@ -44,7 +48,6 @@ describe('lista de deseos', () => {
     expect(filas).toHaveLength(1);
     expect(filas[0]!.producto_id).toBe(tvId);
     expect(Number(filas[0]!.precio_al_guardar)).toBe(45.13);
-    expect(Number(filas[0]!.precio_desde)).toBe(40);
     expect(await esta(ana, tvId)).toBe(true);
   });
 
@@ -65,6 +68,37 @@ describe('lista de deseos', () => {
     expect(await lista(ana)).toEqual([]);
     await base.q(`update public.producto set oculto = false where id = $1`, [tvId]);
     expect(await lista(ana)).toHaveLength(1);
+  });
+
+  it('dice dónde está el precio más bajo, y ese es el precio que muestra', async () => {
+    await base.q(`update public.producto set precio_desde = 40 where id = $1`, [tvId]); // desactualizado a propósito
+    const [fila] = await lista(ana);
+    expect(fila!.tienda).toBe('Comandato');
+    expect(Number(fila!.precio_desde)).toBe(45.13);
+    expect(await base.uno(`select tienda_id from public.oferta where id = $1`, [fila!.oferta_id])).toEqual({ tienda_id: 'comandato' });
+  });
+
+  it('sin ninguna oferta disponible no hay tienda a la que ir', async () => {
+    const vacia = await crearUsuario(base, 'vacia@ejemplo.ec');
+    await base.q(`insert into public.deseo (usuario_id, producto_id) values ($1, $2)`, [vacia, sinOfertas]);
+    const [fila] = await lista(vacia);
+    expect(fila).toMatchObject({ oferta_id: null, tienda: null });
+  });
+
+  it('deshacer devuelve el precio y la fecha de antes, solo en la cuenta propia', async () => {
+    const [antes] = await lista(ana);
+    await como(ana, () => base.q(`select public.quitar_deseo($1)`, [tvId]));
+    const restaurar = (usuario: string, precio: unknown, fecha: unknown) =>
+      como(usuario, () => base.q(`select public.restaurar_deseo($1, $2, $3)`, [tvId, precio, fecha]));
+    await restaurar(ana, antes!.precio_al_guardar, antes!.guardado_en);
+    await restaurar(ana, 1, new Date()); // repetir no cambia nada
+    const [despues] = await lista(ana);
+    expect(despues!.precio_al_guardar).toBe(antes!.precio_al_guardar);
+    expect(despues!.guardado_en).toEqual(antes!.guardado_en);
+    expect(await lista(beto)).toEqual([]);
+    await expect(restaurar(ana, -1, new Date())).rejects.toThrow(/No se pudo deshacer/);
+    await expect(como(ana, () => base.q(`select public.restaurar_deseo(gen_random_uuid(), 1, now())`)))
+      .rejects.toThrow(/ya no está disponible/);
   });
 
   it('quitar lo saca de la lista', async () => {

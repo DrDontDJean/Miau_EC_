@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { cambioDePrecio, esDeseo, guardarDeseo, misDeseos, type ClienteDeseos } from '../src/lib/deseos';
+import { cambioDePrecio, esDeseo, gruposDeDeseos, guardarDeseo, misDeseos, type ClienteDeseos, type Deseo } from '../src/lib/deseos';
 import { rutaInternaSegura } from '../src/lib/rutas';
 
 const cliente = (data: unknown, error: { message: string; code?: string } | null = null): ClienteDeseos =>
@@ -9,7 +9,13 @@ describe('lista de deseos', () => {
   it('traduce las filas de la base, con los precios como números', async () => {
     const [d] = await misDeseos(cliente([{ producto_id: 'p1', titulo: 'TV', marca: null, imagen_url: null,
       precio_desde: '40.00', num_tiendas: 2, precio_al_guardar: '45.13', guardado_en: '2026-12-12T20:00:00Z' }]));
-    expect(d).toMatchObject({ productoId: 'p1', desde: 40, precioAlGuardar: 45.13, numTiendas: 2 });
+    expect(d).toMatchObject({ productoId: 'p1', desde: 40, precioAlGuardar: 45.13, numTiendas: 2, barata: null });
+  });
+
+  it('con oferta disponible, sale a la tienda por /ir', async () => {
+    const [d] = await misDeseos(cliente([{ producto_id: 'p1', titulo: 'TV', marca: null, imagen_url: null,
+      precio_desde: 40, num_tiendas: 1, precio_al_guardar: null, guardado_en: '2026-12-12T20:00:00Z', oferta_id: 7, tienda: 'Kywi' }]));
+    expect(d!.barata).toEqual({ tienda: 'Kywi', ir: '/ir/7' });
   });
 
   it('muestra los mensajes propios y oculta los de Postgres', async () => {
@@ -23,6 +29,24 @@ describe('lista de deseos', () => {
     expect(cambioDePrecio({ desde: 50, precioAlGuardar: 45 })).toBe(5);
     expect(cambioDePrecio({ desde: null, precioAlGuardar: 45 })).toBeNull();
     expect(cambioDePrecio({ desde: 45, precioAlGuardar: null })).toBeNull();
+  });
+});
+
+describe('gruposDeDeseos', () => {
+  const d = (productoId: string, desde: number | null, precioAlGuardar: number | null, numTiendas = 1): Deseo => ({
+    productoId, titulo: productoId, marca: null, imagen: null, desde, numTiendas, precioAlGuardar,
+    guardadoEn: '2026-12-12T20:00:00Z', barata: null,
+  });
+  const nombres = (l: Deseo[]) => gruposDeDeseos(l).map(g => [g.nombre, g.deseos.map(x => x.productoId)]);
+
+  it('primero lo que más bajó y al final lo que no se puede comprar', () => {
+    expect(nombres([d('igual', 10, 10), d('bajo-poco', 9, 10), d('agotado', null, 10), d('bajo-mucho', 2, 10), d('retirado', 5, 10, 0)]))
+      .toEqual([['Bajaron de precio', ['bajo-mucho', 'bajo-poco']], ['Igual o más caros', ['igual']],
+        ['No disponibles ahora', ['agotado', 'retirado']]]);
+  });
+
+  it('no dice «igual o más caros» de uno que no tenía precio al guardarlo', () => {
+    expect(nombres([d('volvio', 10, null)])).toEqual([['Los demás disponibles', ['volvio']]]);
   });
 });
 
