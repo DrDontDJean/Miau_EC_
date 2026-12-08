@@ -1,41 +1,31 @@
 import type { Metadata } from 'next';
 import { Suspense } from 'react';
 import { exigirAdmin, clienteAdministracion } from '@/lib/admin-sesion';
-import { PanelAdmin } from '../panel-chrome';
+import { PanelAdmin, PanelCargando } from '../panel-chrome';
+import { ListaCambios } from './lista';
 
-export const metadata: Metadata = { title: 'Registro de cambios · Administración' };
-
-const fecha = (v: string) => new Date(v).toLocaleString('es-EC', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+export const metadata: Metadata = { title: 'Cambios · Administración' };
 
 async function Contenido() {
   const sesion = await exigirAdmin();
-  const filas = await (await clienteAdministracion()).registro();
+  const admin = await clienteAdministracion();
+  const [filas, tiendas, usuarios] = await Promise.all([admin.registro(), admin.tiendas(), admin.usuarios(500)]);
+  // Ocultar o mostrar no guarda el título: se pide por id (buscar_productos lo admite) para no decir «un producto».
+  const sinTitulo = [...new Set(filas.filter(f => f.objeto === 'producto' && !(f.despues as { titulo?: string } | null)?.titulo).map(f => f.objeto_id))];
+  const productos = (await Promise.all(sinTitulo.slice(0, 30).map(id => admin.buscarProductos(id, 1)))).flat();
+  const nombres = Object.fromEntries([
+    ...tiendas.map(t => [t.id, t.nombre]), ...usuarios.map(u => [u.id, u.email]), ...productos.map(p => [p.id, p.titulo]),
+  ]);
   return (
     <PanelAdmin activa="/admin/registro" sesion={sesion}>
-      <section className="rounded-2xl bg-superficie p-6 sm:p-8">
-        <h2 className="text-xl font-bold">Registro de cambios</h2>
-        <p className="mt-2 max-w-[65ch] text-suave">Cada escritura del panel deja aquí quién, cuándo y qué cambió.</p>
-        <div className="mt-4 flex flex-col gap-3">
-          {filas.length === 0 && <p className="text-suave">Sin cambios registrados.</p>}
-          {filas.map(f => (
-            <div key={f.id} className="rounded-xl border border-borde p-4 text-sm">
-              <p className="font-semibold">{f.objeto} · {f.objeto_id}</p>
-              <p className="text-suave">{fecha(f.cuando)} · {f.email ?? 'cuenta borrada'}</p>
-              <div className="mt-2 grid grid-cols-1 gap-2 sm:grid-cols-2">
-                <div><p className="text-xs text-suave">Antes</p><pre className="overflow-x-auto rounded bg-seccion p-2 text-xs">{JSON.stringify(f.antes, null, 2)}</pre></div>
-                <div><p className="text-xs text-suave">Después</p><pre className="overflow-x-auto rounded bg-seccion p-2 text-xs">{JSON.stringify(f.despues, null, 2)}</pre></div>
-              </div>
-            </div>
-          ))}
-        </div>
-      </section>
+      <ListaCambios filas={filas} nombres={nombres} />
     </PanelAdmin>
   );
 }
 
 export default function PanelRegistro() {
   return (
-    <Suspense fallback={<div role="status" aria-label="Cargando" className="esqueleto h-40" />}>
+    <Suspense fallback={<PanelCargando />}>
       <Contenido />
     </Suspense>
   );

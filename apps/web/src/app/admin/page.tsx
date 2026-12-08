@@ -13,7 +13,7 @@ async function Contenido() {
       <h1 className="text-2xl font-extrabold tracking-tight">Acceso de administradores</h1>
       <p className="mt-2 text-suave">
         Para entrar al panel, inicie sesión con su cuenta en{' '}
-        <Link href="/cuenta/ingresar" className="font-semibold text-enlace underline">Ingresar</Link>. Si su cuenta
+        <Link href="/cuenta/ingresar?volver=/admin" className="font-semibold text-enlace underline">Ingresar</Link>. Si su cuenta
         tiene el rol de administrador, volverá aquí a ver el panel.
       </p>
     </section>

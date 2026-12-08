@@ -31,6 +31,7 @@
   /* Mensajes y bordes de error y éxito: cambian en oscuro. El botón de borrar es rojo sólido en los dos temas. */
   --error: #b42318;
   --exito: #1a7f37;
+  --aviso: #a86f0c;
   --peligro: #b42318;
   --peligro-fuerte: #8f1c13;
   /* Series del historial: seis colores de la paleta con 3,5:1 o más sobre blanco; el nombre y el precio van siempre en la leyenda. */
@@ -61,6 +62,7 @@
     --resalte: #1f3a4a;
     --error: #ff9a8f;
     --exito: #6fd08c;
+    --aviso: #e0a94a;
     --serie-1: #7fb2d4;
     --serie-2: #13a9cf;
     --serie-3: #cfb8aa;
@@ -94,6 +96,7 @@
   --color-resalte: var(--resalte);
   --color-error: var(--error);
   --color-exito: var(--exito);
+  --color-aviso: var(--aviso);
   --color-peligro: var(--peligro);
   --color-peligro-fuerte: var(--peligro-fuerte);
   --color-pie: var(--pie);

@@ -42,7 +42,7 @@ export async function actualizarFuente(_previo: EstadoAdmin, datos: FormData): P
   } catch (e) {
     return { error: (e as Error).message };
   }
-  revalidatePath('/admin/fuentes');
+  revalidatePath('/admin/tiendas');
   return { mensaje: 'Fuente actualizada.' };
 }
 

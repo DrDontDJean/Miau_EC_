@@ -26,6 +26,7 @@ colors:
   resalte: "#e7f6fa"
   error: "#b42318"
   exito: "#1a7f37"
+  aviso: "#a86f0c"
   peligro: "#b42318"
   peligro-fuerte: "#8f1c13"
   foco: "#1f1f33"
@@ -249,6 +250,7 @@ Fondo gris neutro, paneles blancos, azul acero para la casa y la acción, cian c
 ### Estados
 - **Error** (`--error` #b42318; oscuro #ff9a8f, 6.83:1 sobre superficie): mensajes y bordes de campo o de acción destructiva.
 - **Éxito** (`--exito` #1a7f37; oscuro #6fd08c, 7.37:1): confirmaciones del panel.
+- **Aviso** (`--aviso` #a86f0c; oscuro #e0a94a): solo el punto «Revisar» y las lecturas a medias del panel; el texto va siempre al lado.
 - **Peligro** (`--peligro` #b42318 y `--peligro-fuerte`, iguales en los dos temas): botón sólido de borrar con texto blanco. Nunca un color escrito a mano en un componente.
 
 ### Neutral

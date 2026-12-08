@@ -15,6 +15,8 @@ const nextConfig: NextConfig = {
     catalogo: { stale: 300, revalidate: 60, expire: 7 * 24 * 60 * 60 },
   },
   partialPrefetching: true,
+  // «Fuentes» se juntó con «Tiendas» en el panel: los marcadores viejos siguen sirviendo.
+  redirects: async () => [{ source: '/admin/fuentes', destination: '/admin/tiendas', permanent: false }],
   turbopack: {
     rules: {
       '*.css': { loaders: ['@tailwindcss/turbopack'], as: '*.css' },
