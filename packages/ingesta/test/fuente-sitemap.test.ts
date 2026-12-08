@@ -255,6 +255,28 @@ describe('fuente sitemap', () => {
     });
   });
 
+  it('una página que no llega no tumba la tienda, y queda anotada como visitada', async () => {
+    const srv = servidor({
+      '/sitemap.xml': urlset(`${ORIGEN}/a-p1/p`, `${ORIGEN}/b-p2/p`),
+      '/a-p1/p': pagina('a'), '/b-p2/p': pagina('b'),
+    });
+    const original = srv.fetch;
+    const conCorte: typeof fetch = (entrada, opciones) =>
+      String(entrada).endsWith('/a-p1/p') ? Promise.reject(new TypeError('terminated')) : original(entrada, opciones);
+    const anotadas: string[] = [];
+    const fuente = fuentePara(crecos, { fetch: conCorte, esperar: async () => {}, reintentos: 0 },
+      { anotarSinOferta: async urls => { anotadas.push(...urls); } });
+    const ofertas = (await todas(fuente.leer())).flat();
+    expect(ofertas.map(o => o.sku_tienda)).toEqual(['b']);
+    expect(anotadas).toEqual([`${ORIGEN}/a-p1/p`]);
+  });
+
+  it('un agotado sin precio es una lectura correcta; sin precio y sin decir que está agotado, no hay dato', () => {
+    const agotado = { '@type': 'Offer', availability: 'http://schema.org/OutOfStock' };
+    expect(extraerProducto(jsonLd(producto({ offers: agotado })))).toMatchObject({ precio: null, disponible: false });
+    expect(extraerProducto(jsonLd(producto({ offers: { ...agotado, availability: 'http://schema.org/InStock' } })))).toBeNull();
+  });
+
   it('sin url_sitemap usa la línea Sitemap: del robots.txt', async () => {
     const srv = servidor({ '/mapa-de-la-tienda.xml': urlset(`${ORIGEN}/a-p1/p`), '/a-p1/p': pagina('a') });
     const { ofertas } = await leer(srv, { ...crecos, url_sitemap: null },

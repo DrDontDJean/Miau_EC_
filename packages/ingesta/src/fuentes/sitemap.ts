@@ -95,7 +95,9 @@ export function elegirPaginas(
 // ── Datos estructurados de una página de producto ──────────────────────────────────────────────────────
 
 export type ProductoPagina = {
-  nombre: string | null; precio: number; moneda: string | null; disponible: boolean | null;
+  nombre: string | null;
+  /** null solo si la tienda dice que está agotado y no publica precio (lo hace Fybeca). */
+  precio: number | null; moneda: string | null; disponible: boolean | null;
   sku: string | null; ean: string | null; imagen: string | null; marca: string | null;
 };
 
@@ -151,9 +153,10 @@ function desdeJsonLd(html: string): Partial<ProductoPagina> | null {
     try { datos = JSON.parse(m[1]!); } catch { continue; }
     const producto = nodosDe(datos).find(n => esTipo(n, 'Product'));
     if (!producto) continue;
-    const ofertas = ofertasDe(producto['offers'])
-      .map(o => ({ precio: numero(o['price'] ?? o['lowPrice']), moneda: texto(o['priceCurrency']), disp: disponibilidad(o['availability']) }))
-      .filter((o): o is { precio: number; moneda: string | null; disp: boolean | null } => o.precio !== null);
+    const todas = ofertasDe(producto['offers'])
+      .map(o => ({ precio: numero(o['price'] ?? o['lowPrice']), moneda: texto(o['priceCurrency']), disp: disponibilidad(o['availability']) }));
+    const ofertas = todas.filter((o): o is { precio: number; moneda: string | null; disp: boolean | null } => o.precio !== null);
+    const agotadoSinPrecio = !ofertas.length && todas.some(o => o.disp === false) && todas.every(o => o.disp !== true);
     // La más barata con stock; si ninguna tiene, la más barata.
     const porPrecio = (a: { precio: number }, b: { precio: number }) => a.precio - b.precio;
     const elegida = ofertas.filter(o => o.disp === true).sort(porPrecio)[0] ?? [...ofertas].sort(porPrecio)[0];
@@ -164,7 +167,7 @@ function desdeJsonLd(html: string): Partial<ProductoPagina> | null {
       nombre: aTexto(texto(producto['name'])),
       precio: elegida?.precio,
       moneda: elegida?.moneda ?? null,
-      disponible: ofertas.some(o => o.disp === true) ? true : ofertas.some(o => o.disp === false) ? false : null,
+      disponible: ofertas.some(o => o.disp === true) ? true : agotadoSinPrecio || ofertas.some(o => o.disp === false) ? false : null,
       sku: texto(producto['sku']) ?? texto(producto['productID']) ?? texto(producto['mpn']),
       ean: texto(producto['gtin13']) ?? texto(producto['gtin']) ?? texto(producto['gtin12']) ?? texto(producto['gtin14']) ?? texto(producto['gtin8']),
       imagen: imagenDe(producto['image']),
@@ -209,23 +212,27 @@ export function skuDe(sku: string | null, ruta: string): string | null {
   return `h-${createHash('sha1').update(crudo).digest('hex')}`;
 }
 
-/** El producto de una página, o null si no trae un precio en datos estructurados. */
+/** El producto de una página, o null si no trae datos estructurados de precio ni dice que está agotado. */
 export function extraerProducto(html: string): ProductoPagina | null {
   const ld = desdeJsonLd(html);
   const og = desdeOpenGraph(html);
-  const precio = ld?.precio ?? og.precio;
-  if (precio === undefined || precio === null) return null;
+  const precio = ld?.precio ?? og.precio ?? null;
+  const disponible = ld?.disponible ?? og.disponible ?? null;
+  if (precio === null && disponible !== false) return null;
   return {
     nombre: ld?.nombre ?? og.nombre ?? null,
     precio,
     moneda: ld?.precio !== undefined ? (ld.moneda ?? og.moneda ?? null) : (og.moneda ?? null),
-    disponible: ld?.disponible ?? og.disponible ?? null,
+    disponible,
     sku: ld?.sku ?? null,
     ean: ld?.ean ?? null,
     imagen: ld?.imagen ?? og.imagen ?? null,
     marca: ld?.marca ?? null,
   };
 }
+
+/** Una página que no llegó (tiempo agotado, conexión cortada). Que la tienda pida esperar no entra aquí. */
+const esCorte = (e: unknown) => e instanceof TypeError || (e instanceof Error && (e.name === 'TimeoutError' || e.name === 'AbortError'));
 
 // ── La fuente ──────────────────────────────────────────────────────────────────────────────────────────
 
@@ -297,21 +304,38 @@ export function fuenteSitemap(tienda: TiendaIngesta, http: Http, contexto: Conte
         productos, contexto.ultimasVisitas ? await contexto.ultimasVisitas() : new Map(), presupuesto,
         { prioritarias: contexto.prioritarias ? await contexto.prioritarias() : new Set() });
       let lote: OfertaCruda[] = [];
-      let leidas = 0, sinDatos = 0, erroresSeguidos = 0, cortada = false;
+      let leidas = 0, sinDatos = 0, sinRespuesta = 0, erroresSeguidos = 0, cortada = false;
+      // Lo visitado que no deja oferta también se anota: si no, contaría como "nunca visto" y volvería a ir primero.
+      let sinOferta: string[] = [];
+      const anotar = async () => {
+        if (sinOferta.length) await contexto.anotarSinOferta?.(sinOferta);
+        sinOferta = [];
+      };
       for (const url of elegidas) {
         if (contexto.sinTiempo?.()) { cortada = true; break; }
-        const { texto: pagina, status } = await http.inicio(url, tieneProducto, MAX_BYTES_PAGINA);
+        if (sinOferta.length >= LOTE) await anotar();
+        let pagina: string, status: number;
+        try {
+          ({ texto: pagina, status } = await http.inicio(url, tieneProducto, MAX_BYTES_PAGINA));
+        } catch (e) {
+          // Una página que no llega no tumba la tienda; una racha sí.
+          if (!esCorte(e) || ++erroresSeguidos >= ERRORES_SEGUIDOS) throw e;
+          leidas++; sinRespuesta++; sinOferta.push(url);
+          continue;
+        }
         leidas++;
-        if (status === 404 || status === 410) { retiradas.push(url); erroresSeguidos = 0; continue; }
+        if (status === 404 || status === 410) { retiradas.push(url); sinOferta.push(url); erroresSeguidos = 0; continue; }
         if (status !== 200) {
           // 403, 429 repetido, 5xx: no se insiste ni se evade. Una racha de errores detiene la lectura.
           if (++erroresSeguidos >= ERRORES_SEGUIDOS) throw errorHttp(status, `HTTP ${status} repetido en ${tienda.id}: se detiene la lectura`);
+          if (status !== 401 && status !== 403 && status !== 429) sinOferta.push(url);
           sinDatos++;
           continue;
         }
         erroresSeguidos = 0;
         const p = extraerProducto(pagina);
-        if (!p) { sinDatos++; continue; }
+        if (!p) { sinDatos++; sinOferta.push(url); continue; }
+        if (!p.precio) sinOferta.push(url);   // agotada: solo actualiza una oferta que ya exista
         const u = new URL(url);
         lote.push({
           sku_tienda: skuDe(p.sku, u.pathname),
@@ -328,11 +352,14 @@ export function fuenteSitemap(tienda: TiendaIngesta, http: Http, contexto: Conte
         if (lote.length >= LOTE) { yield lote; lote = []; }
       }
       if (lote.length) yield lote;
+      await anotar();
 
       vigentes = [...productos.keys()];
       if (leidas >= 20 && sinDatos / leidas > MAX_SIN_DATOS) {
         motivo = `${sinDatos} de ${leidas} páginas de ${tienda.id} no trajeron datos de producto: puede haber cambiado su formato`;
         formato = true;
+      } else if (leidas >= 20 && sinRespuesta / leidas > MAX_SIN_DATOS) {
+        motivo = `${sinRespuesta} de ${leidas} páginas de ${tienda.id} no respondieron`;
       } else if (cortada) {
         motivo = `se acabó el tiempo de la corrida tras ${leidas} de ${elegidas.length} páginas de ${tienda.id}`;
       }

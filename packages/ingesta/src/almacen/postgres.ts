@@ -31,6 +31,10 @@ export interface Almacen {
   cerrar(corridaId: number, estado: EstadoCorrida, error?: string, fallaPersistente?: boolean): Promise<ResumenCorrida>;
   /** Fuentes sitemap: desactiva las ofertas que ya no están en el sitemap o que la tienda retiró. */
   reconciliar(corridaId: number, vigentes: string[], retiradas: string[]): Promise<number>;
+  /** Fuentes sitemap: URL → última visita, haya dejado oferta o no. */
+  ultimasVisitas(tiendaId: string): Promise<Map<string, string>>;
+  /** Fuentes sitemap: páginas visitadas que no dejaron oferta (agotadas sin precio, sin datos, en cuarentena). */
+  anotarSinOferta(tiendaId: string, urls: string[]): Promise<void>;
 }
 
 const MAX_LOTE = 1000; // límite de ingesta.cargar_lote
@@ -56,6 +60,22 @@ export function almacenPostgres(ejecutar: Ejecutar): Almacen {
       const [fila] = await ejecutar('select ingesta.desactivar_fuera_de_sitemap($1::bigint, $2::jsonb, $3::jsonb) as n',
         [corridaId, vigentes, retiradas]);
       return Number(fila!.n);
+    },
+    async ultimasVisitas(tiendaId) {
+      const filas = await ejecutar(
+        `select url, max(visto)::text as visto
+           from (select url, visto_ultima_vez as visto from public.oferta where tienda_id = $1
+                 union all
+                 select url, vista_en from ingesta.pagina_sin_oferta where tienda_id = $1) v
+          group by url`, [tiendaId]);
+      return new Map(filas.map(f => [String(f.url), String(f.visto)] as const));
+    },
+    async anotarSinOferta(tiendaId, urls) {
+      if (!urls.length) return;
+      await ejecutar(
+        `insert into ingesta.pagina_sin_oferta (tienda_id, url)
+         select distinct $1::text, jsonb_array_elements_text($2::jsonb)
+         on conflict (tienda_id, url) do update set vista_en = now()`, [tiendaId, urls]);
     },
     async cerrar(corridaId, estado, error, fallaPersistente = false) {
       const [c] = await ejecutar(

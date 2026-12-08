@@ -105,11 +105,12 @@ describe('de punta a punta: sitemap, páginas y base', () => {
       if (u.pathname === '/b/p') return { texto: pagina('b', 0, 'OutOfStock') };   // agotada y sin precio: no se publica
       if (u.pathname === '/c/p') return { texto: pagina('c', 80) };
     });
-    const ultimasVisitas = async () => new Map(
-      (await ejecutar(`select url, visto_ultima_vez::text visto from public.oferta where tienda_id = 'comandato'`))
-        .map(f => [String(f.url), String(f.visto)] as const));
     const correr = () => ejecutarCorrida(comandato, {
-      fuente: fuentePara(comandato, { fetch: srv.fetch, esperar: async () => {} }, { leerRobots: async () => ROBOTS, ultimasVisitas }),
+      fuente: fuentePara(comandato, { fetch: srv.fetch, esperar: async () => {} }, {
+        leerRobots: async () => ROBOTS,
+        ultimasVisitas: () => almacen.ultimasVisitas('comandato'),
+        anotarSinOferta: urls => almacen.anotarSinOferta('comandato', urls),
+      }),
       almacen, leerRobots: async () => ROBOTS,
     });
 
@@ -118,12 +119,49 @@ describe('de punta a punta: sitemap, páginas y base', () => {
     expect(await ejecutar(`select sku_tienda from public.oferta order by 1`)).toEqual([{ sku_tienda: 'a' }]);
 
     srv.peticiones.length = 0;
-    const r2 = await correr();   // la nunca vista (c) va primero y completa el presupuesto con la visitada hace más (a)
+    const r2 = await correr();   // la nunca vista (c) va primero; b ya se visitó, así que le gana a, más vieja
     expect(r2).toMatchObject({ estado: 'ok', nuevas: 1 });
     const paginasLeidas = srv.peticiones.map(p => new URL(p.url).pathname).filter(p => p.endsWith('/p'));
-    expect(paginasLeidas).toEqual(['/b/p', '/c/p']);   // b nunca llegó a publicarse, así que sigue "nunca vista"
+    expect(paginasLeidas).toEqual(['/c/p', '/a/p']);
     expect(await ejecutar(`select sku_tienda, precio::float8 precio from public.oferta order by 1`))
       .toEqual([{ sku_tienda: 'a', precio: 120 }, { sku_tienda: 'c', precio: 80 }]);
+  });
+
+  it('lo agotado sin precio y lo rechazado no vuelven a ir primero, y agota la oferta que ya existía', async () => {
+    const { ejecutar } = await preparar();
+    const almacen = almacenPostgres(ejecutar);
+    const sinPrecio = (sku: string) => `<script type="application/ld+json">${JSON.stringify({
+      '@type': 'Product', name: `Producto ${sku} XYZ${sku}1`, sku,
+      offers: { '@type': 'Offer', availability: 'http://schema.org/OutOfStock' } })}</script>`;
+    let aAgotada = false;
+    const slugs = ['a', 'b', 'c'];
+    const srv = fetchFalso(u => {
+      if (u.pathname === '/sitemap.xml') return { texto: `<urlset>${slugs.map(s => `<url><loc>${url(s)}</loc></url>`).join('')}</urlset>` };
+      if (u.pathname === '/a/p') return { texto: aAgotada ? sinPrecio('a') : pagina('a', 120) };
+      if (u.pathname === '/b/p') return { texto: sinPrecio('b') };
+      if (u.pathname === '/c/p') return { texto: pagina('c', 0) };   // precio 0 con stock: cuarentena
+    });
+    const correr = () => ejecutarCorrida(comandato, {
+      fuente: fuentePara(comandato, { fetch: srv.fetch, esperar: async () => {} }, {
+        leerRobots: async () => ROBOTS,
+        ultimasVisitas: () => almacen.ultimasVisitas('comandato'),
+        anotarSinOferta: urls => almacen.anotarSinOferta('comandato', urls),
+      }),
+      almacen, leerRobots: async () => ROBOTS,
+    });
+
+    await correr();   // presupuesto 2: a y b
+    await correr();   // c, nunca vista, y la más vieja de las otras dos (a)
+    expect((await almacen.ultimasVisitas('comandato')).size).toBe(3);
+    expect(await ejecutar(`select url from ingesta.pagina_sin_oferta order by 1`)).toEqual([{ url: url('b') }, { url: url('c') }]);
+
+    aAgotada = true;
+    srv.peticiones.length = 0;
+    const r3 = await correr();   // ya no queda nada "nunca visto": van las dos visitadas hace más (b y a)
+    expect(srv.peticiones.map(p => new URL(p.url).pathname).filter(p => p.endsWith('/p')).sort()).toEqual(['/a/p', '/b/p']);
+    expect(r3).toMatchObject({ estado: 'ok', en_cuarentena: 0 });
+    expect(await ejecutar(`select sku_tienda, disponible, precio::float8 precio from public.oferta`))
+      .toEqual([{ sku_tienda: 'a', disponible: false, precio: 120 }]);
   });
 
   it('si el robots.txt prohíbe el sitemap, la tienda queda sin permiso y no se lee nada más', async () => {

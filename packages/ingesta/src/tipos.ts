@@ -18,8 +18,10 @@ export type TiendaIngesta = Tienda & {
 export type ContextoFuente = {
   /** robots.txt del host de lectura. Una fuente que pide URLs variables lo usa para comprobar cada una. */
   leerRobots?: () => Promise<string>;
-  /** Fuente 'sitemap': URL → última vez que se vio la oferta (ISO), para decidir qué páginas leer hoy. */
+  /** Fuente 'sitemap': URL → última vez que se visitó (ISO), tenga oferta o no, para decidir qué páginas leer hoy. */
   ultimasVisitas?: () => Promise<Map<string, string>>;
+  /** Fuente 'sitemap': anota las páginas visitadas que no dejaron oferta. */
+  anotarSinOferta?: (urls: string[]) => Promise<void>;
   /** Fuente 'sitemap': URLs de ofertas que se comparan con otras tiendas o reciben salidas, que se releen primero. */
   prioritarias?: () => Promise<Set<string>>;
   /** true cuando se acabó el tiempo de la corrida (plan de corrida). Una fuente que puede pasar mucho rato sin

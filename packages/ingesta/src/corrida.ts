@@ -88,6 +88,10 @@ export async function ejecutarCorrida(tienda: TiendaIngesta, deps: DependenciasC
         lote.advertencias.push(...r.advertencias);
       }
       await deps.almacen.cargar(corrida, lote);
+      // Fuentes sitemap: una página en cuarentena no deja oferta; se anota para no releerla primero cada día.
+      if (tienda.plataforma === 'sitemap') {
+        await deps.almacen.anotarSinOferta(tienda.id, lote.cuarentena.flatMap(c => c.payload.url ?? []));
+      }
       // Cortar aquí, antes de pedir la página siguiente a la tienda.
       if (deps.limitePaginas !== undefined && paginas >= deps.limitePaginas) {
         return await deps.almacen.cerrar(corrida, 'parcial', `limitada a ${deps.limitePaginas} páginas`);
