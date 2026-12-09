@@ -16,7 +16,7 @@ export default function RegistroCuenta() {
     <section className="mx-auto max-w-md rounded-2xl bg-superficie p-6 sm:p-8">
       <Suspense><SiYaEntro /></Suspense>
       <h1 className="text-2xl font-extrabold tracking-tight">Crear cuenta</h1>
-      <p className="mt-2 text-suave">Para guardar sus datos de acceso. Buscar y comparar sigue siendo libre, sin registro.</p>
+      <p className="mt-2 text-suave">Para guardar su lista. Buscar y comparar sigue siendo libre, sin registro.</p>
       <FormularioRegistro />
     </section>
   );

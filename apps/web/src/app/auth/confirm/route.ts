@@ -15,6 +15,12 @@ function tipoOtpValido(valor: string | null): EmailOtpType | null {
   return valor && TIPOS_OTP.has(valor as EmailOtpType) ? (valor as EmailOtpType) : null;
 }
 
+async function faltaElOtroCorreo(): Promise<never> {
+  const supabase = await clienteServidor();
+  const { data } = await supabase.auth.getUser();
+  redirect(data.user ? '/cuenta?aviso=correo-falta-otro' : '/cuenta/ingresar?aviso=correo-falta-otro');
+}
+
 export async function GET(request: NextRequest) {
   const { searchParams } = new URL(request.url);
   const tokenHash = searchParams.get('token_hash');
@@ -32,8 +38,12 @@ export async function GET(request: NextRequest) {
 
   if (tokenHash && tipo) {
     const supabase = await clienteServidor();
-    const { error } = await supabase.auth.verifyOtp({ type: tipo, token_hash: tokenHash });
+    const { data, error } = await supabase.auth.verifyOtp({ type: tipo, token_hash: tokenHash });
+    // Cambiar de correo pide confirmar en los dos: el primer enlace se acepta, pero todavía no cambia nada.
+    if (!error && tipo === 'email_change' && !data.session) return faltaElOtroCorreo();
     if (!error) redirect(siguiente);
   }
+  // Lo mismo, con la plantilla de fábrica de Supabase: llega solo un `message`, sin `code` ni `token_hash`.
+  if (searchParams.has('message')) return faltaElOtroCorreo();
   redirect('/cuenta/ingresar?error=enlace-invalido');
 }

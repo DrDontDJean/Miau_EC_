@@ -1,25 +1,23 @@
 'use client';
 
 import { useActionState, useState } from 'react';
+import { BOTON, CampoClave, ReglasClave, useErrorVigente } from '@/components/cuenta-piezas';
 import { establecerNuevaClave, type EstadoCuenta } from '../acciones';
-
-const CAMPO = 'min-h-11 rounded-lg border border-borde-control bg-superficie px-3 text-base aria-invalid:border-error';
 
 export function FormularioNuevaClave() {
   const [estado, accion, enviando] = useActionState<EstadoCuenta, FormData>(establecerNuevaClave, {});
   const [clave, setClave] = useState('');
+  const [confirmacion, setConfirmacion] = useState('');
+  const { error, alEditar } = useErrorVigente(estado);
+  const describe = error ? 'error-nueva-clave' : undefined;
 
   return (
-    <form action={accion} className="mt-6 flex flex-col gap-4" noValidate>
-      <label className="flex flex-col gap-1.5">
-        <span className="text-sm font-semibold">Contraseña nueva</span>
-        <input type="password" name="clave" autoComplete="new-password" required minLength={10} value={clave} onChange={(e) => setClave(e.target.value)}
-          aria-invalid={estado.error ? true : undefined} aria-describedby={estado.error ? 'error-nueva-clave' : undefined} className={CAMPO} />
-        <span className="text-xs text-suave">Al menos 10 caracteres.</span>
-      </label>
-      {estado.error && <p id="error-nueva-clave" role="alert" className="text-sm font-semibold text-error">{estado.error}</p>}
-      <button type="submit" disabled={enviando || !clave}
-        className={`mt-2 min-h-11 rounded-lg bg-accion px-4 font-semibold text-en-accion transition-colors enabled:hover:bg-accion-fuerte disabled:opacity-50 ${enviando ? 'disabled:cursor-wait' : 'disabled:cursor-not-allowed'}`}>
+    <form action={accion} onChange={alEditar} className="mt-6 flex flex-col gap-4" noValidate>
+      <CampoClave etiqueta="Contraseña nueva" name="clave" autoComplete="new-password" value={clave} onChange={setClave} describe={describe} />
+      <CampoClave etiqueta="Confirmar contraseña nueva" name="confirmacion" autoComplete="new-password" value={confirmacion} onChange={setConfirmacion} describe={describe} />
+      <ReglasClave clave={clave} confirmacion={confirmacion} />
+      {error && <p id="error-nueva-clave" role="alert" className="text-sm font-semibold text-error">{error}</p>}
+      <button type="submit" disabled={enviando || !clave || !confirmacion} className={`mt-2 ${BOTON} ${enviando ? 'disabled:cursor-wait' : ''}`}>
         {enviando ? 'Guardando…' : 'Guardar contraseña'}
       </button>
     </form>

@@ -10,6 +10,7 @@ export const metadata: Metadata = { title: 'Ingresar' };
 /** Lo que dejó `/auth/confirm` cuando el enlace del correo no pudo abrir la sesión por sí solo. */
 const AVISOS: Record<string, string> = {
   confirmado: 'Su correo quedó confirmado. Ingrese con su contraseña.',
+  'correo-falta-otro': 'Anotado. Falta confirmar en el otro correo para que el cambio quede hecho.',
   'mismo-navegador': 'Para cambiar la contraseña, pida un enlace nuevo y ábralo en el mismo navegador donde lo pidió.',
 };
 

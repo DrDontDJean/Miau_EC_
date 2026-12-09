@@ -2,11 +2,13 @@
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { Corazon } from './corazon';
+import { MenuCuenta, type PersonaMenu } from './menu-cuenta';
 
 // Accesos a Tiendas, la lista y la cuenta: arriba a la derecha en la computadora y en una barra inferior en el
 // teléfono. Las versiones sin ruta no usan hooks: sirven de fallback mientras llegan la sesión y la dirección.
 
-type Props = { conSesion: boolean; ruta?: string };
+// `persona` llega cuando ya se sabe quién entró: en la computadora, su círculo abre el menú de la cuenta.
+type Props = { conSesion: boolean; persona?: PersonaMenu; ruta?: string };
 
 const RUTAS_DE_INGRESO = ['/cuenta/ingresar', '/cuenta/registro', '/cuenta/recuperar'];
 
@@ -37,12 +39,15 @@ const PULSABLE = 'flex flex-col items-center justify-center gap-0.5 rounded-lg t
 export function Accesos(props: Props) {
   return (
     <nav aria-label="Accesos" className="col-start-2 row-start-1 hidden items-center gap-1 md:flex lg:col-start-3">
-      {destinos(props).map(d => (
-        <Link key={d.texto === 'Ingresar' ? 'cuenta' : d.href} href={d.href} aria-current={d.actual ? 'page' : undefined}
-          className={`${PULSABLE} min-h-12 min-w-19 px-2 hover:bg-cabecera-fuerte aria-[current=page]:bg-cabecera-fuerte`}>
-          {d.icono}
-          {d.texto}
-        </Link>
+      {destinos(props).map(d => (props.persona && d.href === '/cuenta'
+        ? <MenuCuenta key="cuenta" persona={props.persona} actual={d.actual} />
+        : (
+          <Link key={d.texto === 'Ingresar' ? 'cuenta' : d.href} href={d.href} aria-current={d.actual ? 'page' : undefined}
+            className={`${PULSABLE} min-h-12 min-w-19 px-2 hover:bg-cabecera-fuerte aria-[current=page]:bg-cabecera-fuerte`}>
+            {d.icono}
+            {d.texto}
+          </Link>
+        )
       ))}
     </nav>
   );
@@ -70,8 +75,10 @@ export function BarraInferior(props: Props) {
   );
 }
 
-export function AccesosConRuta({ conSesion }: { conSesion: boolean }) {
-  return <Accesos conSesion={conSesion} ruta={usePathname()} />;
+export function AccesosConRuta({ persona }: { persona?: PersonaMenu }) {
+  const ruta = usePathname();
+  // La clave cierra el menú al cambiar de página.
+  return <Accesos key={ruta} conSesion={persona !== undefined} persona={persona} ruta={ruta} />;
 }
 
 export function BarraInferiorConRuta({ conSesion }: { conSesion: boolean }) {

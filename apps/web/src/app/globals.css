@@ -44,8 +44,10 @@
   color-scheme: light;
 }
 
+/* Oscuro: el del aparato, salvo que en «Mi cuenta» se elija claro; o elegido a mano. Los dos bloques llevan lo mismo
+   (lo comprueba test/tema.test.ts). */
 @media (prefers-color-scheme: dark) {
-  :root {
+  :root:not([data-tema="claro"]) {
     --fondo: #1c1c2b;
     --seccion: #25253a;
     --superficie: #2a2a40;
@@ -71,6 +73,33 @@
     --serie-6: #d9a45a;
     color-scheme: dark;
   }
+}
+
+:root[data-tema="oscuro"] {
+  --fondo: #1c1c2b;
+  --seccion: #25253a;
+  --superficie: #2a2a40;
+  --texto: #efe8e3;
+  --suave: #b9bac6;
+  --borde: #4a4a66;
+  --arena: #7a5b4e;
+  --borde-control: #8a90a0;
+  --accion-fuerte: #3f7ba3;
+  --borde-accion: #7fb2d4;
+  --enlace: #8ccbe6;
+  --pie: #346a8f;
+  --foco: #13a9cf;
+  --resalte: #1f3a4a;
+  --error: #ff9a8f;
+  --exito: #6fd08c;
+  --aviso: #e0a94a;
+  --serie-1: #7fb2d4;
+  --serie-2: #13a9cf;
+  --serie-3: #cfb8aa;
+  --serie-4: #b9bac6;
+  --serie-5: #4fb3a0;
+  --serie-6: #d9a45a;
+  color-scheme: dark;
 }
 
 @theme inline {

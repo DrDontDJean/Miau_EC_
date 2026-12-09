@@ -1,33 +1,96 @@
 'use client';
 
-import Link from 'next/link';
 import { useActionState, useState } from 'react';
+import { BOTON, CAMPO, CampoClave, ReglasClave, useErrorVigente } from '@/components/cuenta-piezas';
 import { useFocoConfirmacion } from '@/components/foco-confirmacion';
-import { borrarCuenta, cambiarClave, cerrarSesion, type EstadoCuenta } from './acciones';
+import { NOMBRE_MAXIMO } from '@/lib/datos-cuenta';
+import { borrarCuenta, cambiarClave, cambiarCorreo, cambiarNombre, cerrarOtrasSesiones, type EstadoCuenta } from './acciones';
+import { Cuerpo, FILA, Flecha } from './filas';
 
-const CAMPO = 'min-h-11 rounded-lg border border-borde-control bg-superficie px-3 text-base aria-invalid:border-error';
+function Aviso({ estado }: { estado: EstadoCuenta }) {
+  if (estado.error) return <p role="alert" className="text-sm font-semibold text-error">{estado.error}</p>;
+  return <p role="status" className="text-sm font-semibold empty:hidden">{estado.mensaje}</p>;
+}
 
-function FormularioCambiarClave() {
-  const [estado, accion, enviando] = useActionState<EstadoCuenta, FormData>(cambiarClave, {});
-  const [clave, setClave] = useState('');
+export function FormularioNombre({ nombre: actual }: { nombre?: string }) {
+  const [estado, accion, enviando] = useActionState<EstadoCuenta, FormData>(cambiarNombre, {});
+  const [nombre, setNombre] = useState(actual ?? '');
+  const { error, alEditar } = useErrorVigente(estado);
   return (
-    <form action={accion} className="flex flex-col gap-3">
+    <form action={accion} onChange={alEditar} className="flex max-w-sm flex-col gap-3" noValidate>
       <label className="flex flex-col gap-1.5">
-        <span className="text-sm font-semibold">Contraseña nueva</span>
-        <input type="password" name="clave" autoComplete="new-password" required minLength={10} value={clave} onChange={(e) => setClave(e.target.value)}
-          aria-invalid={estado.error ? true : undefined} className={CAMPO} />
+        <span className="text-sm font-semibold">Su nombre</span>
+        <input type="text" name="nombre" autoComplete="name" maxLength={NOMBRE_MAXIMO} value={nombre} onChange={e => setNombre(e.target.value)}
+          aria-invalid={error ? true : undefined} className={CAMPO} />
       </label>
-      {estado.error && <p role="alert" className="text-sm font-semibold text-error">{estado.error}</p>}
-      {estado.mensaje && <p role="status" className="text-sm font-semibold">{estado.mensaje}</p>}
-      <button type="submit" disabled={enviando || !clave}
-        className="min-h-11 self-start rounded-lg bg-accion px-4 font-semibold text-en-accion transition-colors enabled:hover:bg-accion-fuerte disabled:opacity-50">
+      <Aviso estado={{ ...estado, error }} />
+      <button type="submit" disabled={enviando || !nombre.trim()} className={`self-start ${BOTON}`}>{enviando ? 'Guardando…' : 'Guardar'}</button>
+    </form>
+  );
+}
+
+export function FormularioCorreo() {
+  const [correo, setCorreo] = useState('');
+  const [estado, accion, enviando] = useActionState<EstadoCuenta, FormData>(async (previo, datos) => {
+    const resultado = await cambiarCorreo(previo, datos);
+    if (resultado.mensaje) setCorreo('');
+    return resultado;
+  }, {});
+  const { error, alEditar } = useErrorVigente(estado);
+  return (
+    <form action={accion} onChange={alEditar} className="flex max-w-sm flex-col gap-3" noValidate>
+      <label className="flex flex-col gap-1.5">
+        <span className="text-sm font-semibold">Correo nuevo</span>
+        <input type="email" name="correo" autoComplete="email" value={correo} onChange={e => setCorreo(e.target.value)}
+          aria-invalid={error ? true : undefined} className={CAMPO} />
+      </label>
+      <p className="text-sm text-suave">Le enviaremos un enlace para confirmar el cambio.</p>
+      <Aviso estado={{ ...estado, error }} />
+      <button type="submit" disabled={enviando || !correo.trim()} className={`self-start ${BOTON}`}>{enviando ? 'Enviando…' : 'Enviar enlace'}</button>
+    </form>
+  );
+}
+
+export function FormularioCambiarClave({ correo }: { correo: string }) {
+  const [actual, setActual] = useState('');
+  const [clave, setClave] = useState('');
+  const [confirmacion, setConfirmacion] = useState('');
+  const [estado, accion, enviando] = useActionState<EstadoCuenta, FormData>(async (previo, datos) => {
+    const resultado = await cambiarClave(previo, datos);
+    if (resultado.mensaje) { setActual(''); setClave(''); setConfirmacion(''); }
+    return resultado;
+  }, {});
+  const { error, alEditar } = useErrorVigente(estado);
+  return (
+    <form action={accion} onChange={alEditar} className="flex max-w-sm flex-col gap-3" noValidate>
+      {/* Para que el gestor de contraseñas sepa de qué cuenta es. */}
+      <input type="email" autoComplete="username" value={correo} readOnly hidden />
+      <CampoClave etiqueta="Contraseña actual" name="actual" autoComplete="current-password" value={actual} onChange={setActual} />
+      <CampoClave etiqueta="Contraseña nueva" name="clave" autoComplete="new-password" value={clave} onChange={setClave} />
+      <CampoClave etiqueta="Confirmar contraseña nueva" name="confirmacion" autoComplete="new-password" value={confirmacion} onChange={setConfirmacion} />
+      <ReglasClave clave={clave} confirmacion={confirmacion} />
+      <Aviso estado={{ ...estado, error }} />
+      <button type="submit" disabled={enviando || !actual || !clave || !confirmacion} className={`self-start ${BOTON}`}>
         {enviando ? 'Guardando…' : 'Cambiar contraseña'}
       </button>
     </form>
   );
 }
 
-function BotonBorrarCuenta() {
+export function FilaOtrosDispositivos() {
+  const [estado, accion, enviando] = useActionState<EstadoCuenta, FormData>(cerrarOtrasSesiones, {});
+  return (
+    <form action={accion}>
+      <button type="submit" disabled={enviando} className={`${FILA} cursor-pointer hover:bg-seccion focus-visible:-outline-offset-2 disabled:cursor-wait`}>
+        <Cuerpo titulo="Otros dispositivos" detalle={enviando ? 'Cerrando…' : 'Cerrar sesión en los demás'} />
+        <Flecha />
+      </button>
+      <div className="px-4 empty:hidden sm:px-6 [&>p]:pb-3"><Aviso estado={estado} /></div>
+    </form>
+  );
+}
+
+export function BotonBorrarCuenta() {
   const [confirmando, setConfirmando] = useState(false);
   const [estado, accion, enviando] = useActionState<EstadoCuenta, FormData>(borrarCuenta, {});
   const { disparador, panel } = useFocoConfirmacion(confirmando);
@@ -35,16 +98,16 @@ function BotonBorrarCuenta() {
   if (!confirmando) {
     return (
       <button type="button" ref={disparador} onClick={() => setConfirmando(true)}
-        className="min-h-11 self-start rounded-lg border border-error px-4 font-semibold text-error transition-colors hover:bg-error/5">
+        className="min-h-11 self-center rounded-lg border border-error px-4 font-semibold text-error transition-colors hover:bg-error/5">
         Borrar mi cuenta
       </button>
     );
   }
   return (
-    <form ref={panel} action={accion} className="flex flex-col gap-3 rounded-lg border border-error p-4">
-      <p className="text-sm font-semibold">¿Borrar su cuenta? Se elimina su correo y no se puede deshacer.</p>
+    <form ref={panel} action={accion} className="flex flex-col gap-3 rounded-2xl border border-error bg-superficie p-4">
+      <p className="text-sm font-semibold">¿Borrar su cuenta? Se elimina su correo, su nombre y su lista, y no se puede deshacer.</p>
       {estado.error && <p role="alert" className="text-sm font-semibold text-error">{estado.error}</p>}
-      <div className="flex gap-3">
+      <div className="flex flex-wrap gap-3">
         <button type="submit" disabled={enviando}
           className="min-h-11 rounded-lg bg-peligro px-4 font-semibold text-white transition-colors hover:bg-peligro-fuerte disabled:opacity-50">
           {enviando ? 'Borrando…' : 'Sí, borrar mi cuenta'}
@@ -55,32 +118,5 @@ function BotonBorrarCuenta() {
         </button>
       </div>
     </form>
-  );
-}
-
-export function PanelCuenta({ correo }: { correo: string }) {
-  return (
-    <div className="mt-6 flex flex-col gap-8">
-      <div>
-        <span className="text-sm font-semibold text-suave">Correo</span>
-        <p className="text-lg wrap-anywhere">{correo}</p>
-        <p className="mt-3"><Link href="/cuenta/lista" className="inline-flex min-h-11 items-center font-semibold text-enlace underline">Ver mi lista de deseos</Link></p>
-      </div>
-      <div className="flex flex-col gap-3 border-t border-borde pt-6">
-        <h2 className="font-bold">Cambiar contraseña</h2>
-        <FormularioCambiarClave />
-      </div>
-      <div className="flex flex-col gap-3 border-t border-borde pt-6">
-        <form action={cerrarSesion}>
-          <button type="submit" className="min-h-11 rounded-lg border border-borde-control px-4 font-semibold hover:bg-seccion">
-            Cerrar sesión
-          </button>
-        </form>
-      </div>
-      <div className="flex flex-col gap-3 border-t border-borde pt-6">
-        <h2 className="font-bold">Borrar cuenta</h2>
-        <BotonBorrarCuenta />
-      </div>
-    </div>
   );
 }

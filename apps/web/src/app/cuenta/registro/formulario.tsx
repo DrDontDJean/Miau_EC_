@@ -2,16 +2,19 @@
 
 import Link from 'next/link';
 import { useActionState, useState } from 'react';
+import { BOTON, CAMPO, CampoClave, MuestraCorreo, ReglasClave, useErrorVigente } from '@/components/cuenta-piezas';
+import { NOMBRE_MAXIMO } from '@/lib/datos-cuenta';
 import { registrarse, type EstadoCuenta } from '../acciones';
-
-const CAMPO = 'min-h-11 rounded-lg border border-borde-control bg-superficie px-3 text-base aria-invalid:border-error';
 
 export function FormularioRegistro() {
   const [estado, accion, enviando] = useActionState<EstadoCuenta, FormData>(registrarse, {});
+  const [nombre, setNombre] = useState('');
   const [correo, setCorreo] = useState(estado.correo ?? '');
   const [clave, setClave] = useState('');
+  const [confirmacion, setConfirmacion] = useState('');
   const [acepta, setAcepta] = useState(false);
-  const error = estado.error;
+  const { error, alEditar } = useErrorVigente(estado);
+  const describe = error ? 'error-registro' : undefined;
 
   if (estado.mensaje) {
     return (
@@ -20,18 +23,21 @@ export function FormularioRegistro() {
   }
 
   return (
-    <form action={accion} className="mt-6 flex flex-col gap-4" noValidate>
+    <form action={accion} onChange={alEditar} className="mt-4 flex flex-col gap-4" noValidate>
+      <MuestraCorreo nombre={nombre} correo={correo} />
+      <label className="flex flex-col gap-1.5">
+        <span className="text-sm font-semibold">Nombre</span>
+        <input type="text" name="nombre" autoComplete="name" required maxLength={NOMBRE_MAXIMO} value={nombre} onChange={(e) => setNombre(e.target.value)}
+          aria-describedby={describe} className={CAMPO} />
+      </label>
       <label className="flex flex-col gap-1.5">
         <span className="text-sm font-semibold">Correo</span>
         <input type="email" name="correo" autoComplete="username" required value={correo} onChange={(e) => setCorreo(e.target.value)}
-          aria-invalid={error ? true : undefined} aria-describedby={error ? 'error-registro' : undefined} className={CAMPO} />
+          aria-describedby={describe} className={CAMPO} />
       </label>
-      <label className="flex flex-col gap-1.5">
-        <span className="text-sm font-semibold">Contraseña</span>
-        <input type="password" name="clave" autoComplete="new-password" required minLength={10} value={clave} onChange={(e) => setClave(e.target.value)}
-          aria-invalid={error ? true : undefined} aria-describedby={error ? 'error-registro' : undefined} className={CAMPO} />
-        <span className="text-xs text-suave">Al menos 10 caracteres.</span>
-      </label>
+      <CampoClave etiqueta="Contraseña" name="clave" autoComplete="new-password" value={clave} onChange={setClave} describe={describe} />
+      <CampoClave etiqueta="Confirmar contraseña" name="confirmacion" autoComplete="new-password" value={confirmacion} onChange={setConfirmacion} describe={describe} />
+      <ReglasClave clave={clave} confirmacion={confirmacion} />
       <label className="flex min-h-11 items-start gap-2.5">
         <input type="checkbox" name="acepta_privacidad" checked={acepta} onChange={(e) => setAcepta(e.target.checked)} className="mt-1 size-4" />
         <span className="text-sm">
@@ -39,8 +45,8 @@ export function FormularioRegistro() {
         </span>
       </label>
       {error && <p id="error-registro" role="alert" className="text-sm font-semibold text-error">{error}</p>}
-      <button type="submit" disabled={enviando || !correo.trim() || !clave || !acepta}
-        className={`mt-2 min-h-11 rounded-lg bg-accion px-4 font-semibold text-en-accion transition-colors enabled:hover:bg-accion-fuerte disabled:opacity-50 ${enviando ? 'disabled:cursor-wait' : 'disabled:cursor-not-allowed'}`}>
+      <button type="submit" disabled={enviando || !nombre.trim() || !correo.trim() || !clave || !confirmacion || !acepta}
+        className={`mt-2 ${BOTON} ${enviando ? 'disabled:cursor-wait' : ''}`}>
         {enviando ? 'Creando cuenta…' : 'Crear cuenta'}
       </button>
       <p className="text-sm">

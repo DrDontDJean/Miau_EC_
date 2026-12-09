@@ -1,7 +1,7 @@
 import type { NextRequest } from 'next/server';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-const auth = { verifyOtp: vi.fn(), exchangeCodeForSession: vi.fn() };
+const auth = { verifyOtp: vi.fn(), exchangeCodeForSession: vi.fn(), getUser: vi.fn() };
 vi.mock('@/lib/supabase-servidor', () => ({ clienteServidor: async () => ({ auth }) }));
 vi.mock('next/navigation', () => ({
   redirect: (destino: string) => {
@@ -20,7 +20,8 @@ function destino(parametros: string) {
 }
 
 beforeEach(() => {
-  auth.verifyOtp.mockReset().mockResolvedValue({ error: null });
+  auth.verifyOtp.mockReset().mockResolvedValue({ data: { session: {} }, error: null });
+  auth.getUser.mockReset().mockResolvedValue({ data: { user: null } });
   auth.exchangeCodeForSession.mockReset().mockResolvedValue({ error: null });
 });
 
@@ -52,5 +53,17 @@ describe('enlaces de los correos de la cuenta', () => {
 
   it('no redirige fuera del sitio', async () => {
     expect(await destino('next=//malo.test&code=abc')).toBe('/cuenta');
+  });
+});
+
+describe('cambio de correo: Supabase pide confirmar en el actual y en el nuevo', () => {
+  it('tras el primer enlace avisa que falta el otro', async () => {
+    auth.verifyOtp.mockResolvedValue({ data: { session: null }, error: null });
+    expect(await destino('next=/cuenta&token_hash=h&type=email_change')).toBe('/cuenta/ingresar?aviso=correo-falta-otro');
+  });
+
+  it('con la sesión abierta, el aviso sale en la cuenta', async () => {
+    auth.getUser.mockResolvedValue({ data: { user: { id: 'u1' } } });
+    expect(await destino('next=/cuenta&message=Confirmation+link+accepted')).toBe('/cuenta?aviso=correo-falta-otro');
   });
 });

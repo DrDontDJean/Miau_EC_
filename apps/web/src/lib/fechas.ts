@@ -3,12 +3,16 @@ const ZONA = 'America/Guayaquil';
 
 const hora = new Intl.DateTimeFormat('es-EC', { hour: '2-digit', minute: '2-digit', hour12: false, timeZone: ZONA });
 const dia = new Intl.DateTimeFormat('es-EC', { day: 'numeric', month: 'short', timeZone: ZONA });
+const largo = new Intl.DateTimeFormat('es-EC', { day: 'numeric', month: 'long', year: 'numeric', timeZone: ZONA });
 const clave = new Intl.DateTimeFormat('en-CA', { year: 'numeric', month: '2-digit', day: '2-digit', timeZone: ZONA });
 
 const UN_DIA = 86_400_000;
 
 /** "11 nov" en hora de Ecuador. */
 export const diaCorto = (ms: number | string) => dia.format(new Date(ms)).replace('.', '');
+
+/** "12 de diciembre de 2026" en hora de Ecuador. */
+export const fechaLarga = (ms: number | string) => largo.format(new Date(ms));
 
 /** "01:17" en hora de Ecuador. */
 export const horaCorta = (ms: number | string) => hora.format(new Date(ms));

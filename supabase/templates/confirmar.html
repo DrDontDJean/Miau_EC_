@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>Confirme su cuenta en DecideAquí</title>
+</head>
+<body style="margin:0;padding:0;background:#eef0f3;">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#eef0f3;">
+<tr><td align="center" style="padding:24px 12px;">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:480px;background:#ffffff;border-radius:16px;overflow:hidden;font-family:'Hanken Grotesk',Segoe UI,Roboto,Helvetica,Arial,sans-serif;color:#36364f;">
+<tr><td bgcolor="#346a8f" style="background:#346a8f;padding:18px 24px;font-size:22px;font-weight:800;color:#ffffff;">Decide <span style="background:#13a9cf;color:#1f1f33;border-radius:6px;padding:1px 7px;">Aquí</span></td></tr>
+<tr><td style="padding:28px 24px 8px;">
+<h1 style="margin:0 0 12px;font-size:24px;line-height:1.25;font-weight:800;">Confirme su cuenta</h1>
+<p style="margin:0 0 24px;font-size:16px;line-height:1.5;">Toque el botón para confirmar su correo y empezar a guardar productos en su lista.</p>
+<table role="presentation" cellpadding="0" cellspacing="0"><tr><td bgcolor="#346a8f" style="border-radius:10px;background:#346a8f;">
+<a href="{{ .SiteURL }}/auth/confirm?token_hash={{ .TokenHash }}&type=email&next=/cuenta" style="display:inline-block;padding:14px 26px;font-size:16px;font-weight:700;color:#ffffff;text-decoration:none;">Confirmar mi cuenta</a>
+</td></tr></table>
+<p style="margin:24px 0 6px;font-size:13px;line-height:1.5;color:#5f6070;">Si el botón no funciona, copie este enlace en su navegador:</p>
+<p style="margin:0;font-size:13px;line-height:1.5;word-break:break-all;"><a href="{{ .SiteURL }}/auth/confirm?token_hash={{ .TokenHash }}&type=email&next=/cuenta" style="color:#346a8f;">{{ .SiteURL }}/auth/confirm?token_hash={{ .TokenHash }}&type=email&next=/cuenta</a></p>
+</td></tr>
+<tr><td style="padding:20px 24px 24px;">
+<p style="margin:0;border-top:1px solid #dde1e6;padding-top:16px;font-size:13px;line-height:1.5;color:#5f6070;">El enlace sirve una sola vez. Si usted no creó una cuenta, ignore este correo.</p>
+</td></tr>
+</table>
+</td></tr>
+</table>
+</body>
+</html>

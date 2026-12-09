@@ -9,6 +9,7 @@ import { usuarioActual } from '@/lib/cuenta';
 import { tiendasActivas } from '@/lib/datos';
 import { diaCorto, horaCorta } from '@/lib/fechas';
 import { RAPIDAS } from '@/lib/rapidas';
+import { GUION_TEMA } from '@/lib/tema';
 import './globals.css';
 
 const fuente = Hanken_Grotesk({ variable: '--fuente', subsets: ['latin'] });
@@ -45,7 +46,9 @@ async function FranjaHechos({ claseFondo }: { claseFondo: string }) {
 
 /** La sesión de Supabase Auth va en su propio Suspense para que el resto de la cabecera siga estática. */
 async function AccesosSesion() {
-  return <AccesosConRuta conSesion={(await usuarioActual()) !== null} />;
+  const usuario = await usuarioActual();
+  // Al navegador va solo lo que el menú muestra.
+  return <AccesosConRuta persona={usuario ? { nombre: usuario.nombre, correo: usuario.correo } : undefined} />;
 }
 
 async function BarraSesion() {
@@ -54,7 +57,11 @@ async function BarraSesion() {
 
 export default function RootLayout({ children }: LayoutProps<'/'>) {
   return (
-    <html lang="es-EC" className={`${fuente.variable} antialiased`}>
+    // suppressHydrationWarning: el guion pone data-tema antes de que React llegue.
+    <html lang="es-EC" className={`${fuente.variable} antialiased`} suppressHydrationWarning>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: GUION_TEMA }} />
+      </head>
       <body className="flex min-h-dvh flex-col font-sans">
         <header className="en-cabecera top-0 z-10 bg-cabecera text-en-cabecera sm:sticky">
           <FranjaHechos claseFondo="bg-cabecera-fuerte text-en-cabecera-suave" />
