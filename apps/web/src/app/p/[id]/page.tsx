@@ -9,6 +9,7 @@ import { SenalDePrecio } from '@/components/senal-precio';
 import { leido } from '@/lib/fechas';
 import { GraficoHistorial } from '@/components/grafico-historial';
 import { BotonDeseo } from '@/components/boton-deseo';
+import { CLASE_DESEO } from '@/components/corazon';
 import { BotonComparar } from '@/components/comparar';
 import { FotoProducto } from '@/components/foto-producto';
 
@@ -79,6 +80,12 @@ async function Ficha({ params }: { params: PageProps<'/p/[id]'>['params'] }) {
           <Suspense fallback={<div className="mt-3 min-h-12" />}>
             <BotonDeseo productoId={p.id} />
           </Suspense>
+          {historial.length > 0 && (
+            <a href="#historial" className={`mt-2 ${CLASE_DESEO}`}>
+              Ver historial de precios
+              <svg aria-hidden="true" viewBox="0 0 24 24" className="size-4 shrink-0 fill-none stroke-current stroke-2"><path d="M12 5v14M6 13l6 6 6-6" strokeLinecap="round" strokeLinejoin="round" /></svg>
+            </a>
+          )}
           <div className="mt-2 flex justify-center [&>button]:w-auto"><BotonComparar id={p.id} titulo={p.titulo} /></div>
         </aside>
       </div>
@@ -88,7 +95,7 @@ async function Ficha({ params }: { params: PageProps<'/p/[id]'>['params'] }) {
         <ListaOfertas ofertas={p.ofertas} comparar={varias} ahora={generadaEn} />
       </section>
 
-      <section className="rounded-2xl bg-superficie p-5 sm:p-6 lg:col-start-1">
+      <section id="historial" className="rounded-2xl bg-superficie p-5 sm:p-6 lg:col-start-1">
         <GraficoHistorial historial={historial} ofertas={p.ofertas} ahora={generadaEn} desde={precioTitular(p.ofertas)} />
       </section>
     </article>
