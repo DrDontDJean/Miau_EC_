@@ -61,8 +61,8 @@ export function BarraInferior(props: Props) {
   ];
   return (
     <>
-      <div aria-hidden="true" className="h-15 md:hidden" />
-      <nav aria-label="Principal" className="en-cabecera fixed inset-x-0 bottom-0 z-30 grid h-15 grid-cols-4 border-t border-white/15 bg-cabecera-fuerte px-2 py-1 text-en-cabecera md:hidden">
+      <div data-sitio aria-hidden="true" className="h-15 md:hidden" />
+      <nav data-sitio aria-label="Principal" className="en-cabecera fixed inset-x-0 bottom-0 z-30 grid h-15 grid-cols-4 border-t border-white/15 bg-cabecera-fuerte px-2 py-1 text-en-cabecera md:hidden">
         {todos.map(d => (
           <Link key={d.href} href={d.href} aria-current={d.actual ? 'page' : undefined}
             className={`${PULSABLE} aria-[current=page]:bg-white aria-[current=page]:text-en-cian`}>

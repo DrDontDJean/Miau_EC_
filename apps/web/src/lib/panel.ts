@@ -1,5 +1,5 @@
 // Lo que el panel deduce de los datos de admin.* y cómo lo dice. Todo puro: «ahora» llega de la base (generado_en).
-import type { Corrida, Tienda } from './admin-datos';
+import type { Corrida, FilaUltimaCorrida, Tienda } from './admin-datos';
 
 export type Grupo = 'falla' | 'revisar' | 'bien' | 'pausada';
 export type Salud = { grupo: Grupo; etiqueta: string; frase: string; hace: string; error: string | null };
@@ -43,6 +43,42 @@ export function saludTienda(t: Tienda, corridas: Corrida[], ahora: string): Salu
 export function ordenarPorSalud<T extends { tienda: { nombre: string }; salud: { grupo: Grupo } }>(filas: T[]): T[] {
   return [...filas].sort((a, b) => ORDEN[a.salud.grupo] - ORDEN[b.salud.grupo] || a.tienda.nombre.localeCompare(b.tienda.nombre, 'es'));
 }
+
+/** Las que fallan o hay que revisar, con la última corrida de cada una (la que trae admin.resumen). */
+export function fallanTiendas(tiendas: Tienda[], ultimas: FilaUltimaCorrida[], ahora: string) {
+  const ultima = new Map(ultimas.map(c => [c.tienda_id, c]));
+  return ordenarPorSalud(tiendas.map(tienda => {
+    const c = ultima.get(tienda.id);
+    const corridas = c ? [{ ...c, desactivadas: 0, falla_persistente: false }] : [];
+    return { tienda, salud: saludTienda(tienda, corridas, ahora) };
+  })).filter(x => x.salud.grupo === 'falla' || x.salud.grupo === 'revisar');
+}
+
+// En orden: la primera que coincide gana.
+const CAUSAS: [RegExp, (m: RegExpMatchArray) => string][] = [
+  [/pide esperar/, () => 'La tienda pidió esperar y se detuvo la lectura.'],
+  [/HTTP (401|403)\b/, m => `La tienda bloqueó la lectura (error ${m[1]}).`],
+  [/robots\.txt/, () => 'Su robots.txt no permite leerla.'],
+  [/se acabó el tiempo/, () => 'Se acabó el tiempo y quedó a medias.'],
+  [/formato|no trajeron datos/, () => 'Puede que la tienda haya cambiado su página.'],
+  [/no respondieron/, () => 'Varias páginas de la tienda no respondieron.'],
+  [/HTTP (\d{3})\b/, m => `La tienda respondió con un error (${m[1]}).`],
+  [/time(d )?out|ETIMEDOUT/i, () => 'La tienda no respondió a tiempo.'],
+  [/fetch failed|ECONN|ENOTFOUND/, () => 'No se pudo conectar con la tienda.'],
+];
+
+/** El error guardado de una lectura, dicho para quien no lee registros. `null` si no se reconoce. */
+export function causaCorrida(error: string | null): string | null {
+  for (const [patron, decir] of CAUSAS) {
+    const m = error?.match(patron);
+    if (m) return decir(m);
+  }
+  return null;
+}
+
+const ZONA = 'America/Guayaquil';
+export const diaLargo = (iso: string) => new Date(iso).toLocaleDateString('es-EC', { day: 'numeric', month: 'long', year: 'numeric', timeZone: ZONA });
+export const mismoDia = (a: string, b: string) => diaLargo(a) === diaLargo(b);
 
 /** Para buscar sin que importen las tildes ni las mayúsculas. */
 export const sinTildes = (x: string) => x.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase();

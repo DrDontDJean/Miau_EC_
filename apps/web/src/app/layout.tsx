@@ -63,7 +63,7 @@ export default function RootLayout({ children }: LayoutProps<'/'>) {
         <script dangerouslySetInnerHTML={{ __html: GUION_TEMA }} />
       </head>
       <body className="flex min-h-dvh flex-col font-sans">
-        <header className="en-cabecera top-0 z-10 bg-cabecera text-en-cabecera sm:sticky">
+        <header data-sitio className="en-cabecera top-0 z-10 bg-cabecera text-en-cabecera sm:sticky">
           <FranjaHechos claseFondo="bg-cabecera-fuerte text-en-cabecera-suave" />
           <div className="mx-auto grid max-w-6xl grid-cols-1 items-center gap-x-6 gap-y-2 px-4 py-3 md:grid-cols-[minmax(0,1fr)_auto] lg:grid-cols-[auto_minmax(0,1fr)_auto] lg:gap-x-8">
             <div className="flex items-center gap-4">
@@ -88,7 +88,7 @@ export default function RootLayout({ children }: LayoutProps<'/'>) {
 
         <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-6 sm:py-8">{children}</main>
 
-        <footer className="en-cabecera bg-pie text-en-pie">
+        <footer data-sitio className="en-cabecera bg-pie text-en-pie">
           <div className="mx-auto grid max-w-6xl gap-8 px-4 py-10 wrap-anywhere sm:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_minmax(0,1fr)]">
             <div>
               <p className="text-xl font-extrabold tracking-tight">

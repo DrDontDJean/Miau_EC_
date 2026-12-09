@@ -3,10 +3,11 @@
 import Link from 'next/link';
 import { useActionState, useState } from 'react';
 import { useFocoConfirmacion } from '@/components/foco-confirmacion';
+import { FotoProducto } from '@/components/foto-producto';
 import { precio } from '@/components/ofertas';
-import { corregirProducto, ocultarProducto, type EstadoAdmin } from '../acciones-panel';
+import { corregirProducto, ocultarProducto, type EstadoAdmin } from '../../acciones-panel';
 import type { ProductoAdmin } from '@/lib/admin-datos';
-import { Aviso, CAMPO, Chevron, Chip, PRINCIPAL, SEGUNDO } from '../piezas';
+import { Aviso, CAMPO, Chevron, Chip, COLUMNAS_PRODUCTO, FILA, PRINCIPAL, SEGUNDO } from '../../piezas';
 
 export function FilaProducto({ producto, categorias, tiendas }: {
   producto: ProductoAdmin; categorias: { slug: string; nombre: string }[]; tiendas: Record<string, string>;
@@ -25,22 +26,28 @@ export function FilaProducto({ producto, categorias, tiendas }: {
   const categoria = categorias.find(c => c.slug === producto.categoria)?.nombre ?? 'Sin categoría';
 
   return (
-    <li>
+    <li className={FILA}>
       <button type="button" aria-expanded={abierto} onClick={() => setAbierto(!abierto)}
-        className={`flex min-h-12 w-full items-center gap-3 px-2 py-2.5 text-left ${abierto ? 'bg-resalte' : 'hover:bg-seccion'}`}>
-        <span className="min-w-0 flex-1 wrap-anywhere">
-          <span className="block font-bold">{producto.titulo}</span>
-          <span className="block text-sm text-suave tabular-nums">
-            {categoria} · {producto.num_tiendas} {producto.num_tiendas === 1 ? 'tienda' : 'tiendas'}
-            {producto.precio_desde != null && <> · desde {precio(Number(producto.precio_desde))}</>}
+        className={`grid min-h-14 w-full grid-cols-[minmax(0,1fr)_1rem] items-center gap-x-3 py-2.5 text-left ${abierto ? 'bg-resalte' : 'hover:bg-seccion/60'} ${COLUMNAS_PRODUCTO}`}>
+        <span className="flex min-w-0 items-center gap-3">
+          {/* Pozo blanco: las fotos de las tiendas vienen con fondo blanco. */}
+          <span className="size-11 shrink-0 overflow-hidden rounded-md border border-borde bg-white"><FotoProducto src={producto.imagen_url} alt="" loading="lazy" /></span>
+          <span className="min-w-0 wrap-anywhere">
+            <span className="block font-bold">{producto.titulo}</span>
+            <span className="block text-sm text-suave tabular-nums">
+              {categoria}
+              <span className="lg:hidden">, {producto.num_tiendas} {producto.num_tiendas === 1 ? 'tienda' : 'tiendas'}{producto.precio_desde != null && <>, desde {precio(Number(producto.precio_desde))}</>}</span>
+            </span>
+            {producto.oculto && <Chip grupo="pausada">Oculto</Chip>}
           </span>
         </span>
-        {producto.oculto && <Chip grupo="pausada">Oculto</Chip>}
+        <span className="hidden text-right tabular-nums lg:block">{producto.num_tiendas}<span className="sr-only"> tiendas</span></span>
+        <span className="hidden text-right tabular-nums lg:block">{producto.precio_desde != null ? <><span className="sr-only">desde </span>{precio(Number(producto.precio_desde))}</> : '—'}</span>
         <Chevron abierto={abierto} />
       </button>
 
       {/* Sigue montado al cerrarse: no borra lo escrito. */}
-      <div hidden={!abierto} className="border-t border-borde px-2 py-4 md:px-4">
+      <div hidden={!abierto} className="border-t border-borde py-4">
         <div className="flex max-w-2xl flex-col gap-4">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <Link href={`/p/${producto.id}`} className="text-sm underline underline-offset-2">Ver en el sitio</Link>
@@ -51,7 +58,7 @@ export function FilaProducto({ producto, categorias, tiendas }: {
           {producto.oculto && <p className="text-sm">Oculto: {producto.motivo_oculto}</p>}
 
           {confirmando && (
-            <form ref={panel} action={accionOcultar} className="flex flex-col gap-2 rounded-lg bg-resalte p-3">
+            <form ref={panel} action={accionOcultar} className="flex flex-col gap-2 rounded-md bg-resalte p-3">
               <input type="hidden" name="id" value={producto.id} />
               <input type="hidden" name="oculto" value={producto.oculto ? '0' : '1'} />
               {!producto.oculto && (

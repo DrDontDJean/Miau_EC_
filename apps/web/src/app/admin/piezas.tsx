@@ -1,18 +1,29 @@
 // Piezas que comparten las pestañas del panel.
 import type { Grupo } from '@/lib/panel';
 
-const BOTON = 'flex min-h-11 items-center justify-center rounded-lg px-4 font-semibold transition-[scale,background-color] duration-150 ease-out active:scale-[0.97] disabled:pointer-events-none disabled:opacity-50';
+/** Encabezado de columna: una raya firme debajo, sin caja alrededor. */
+export const CABEZA = 'border-b border-texto pb-2 text-xs font-normal text-suave';
+export const FILA = 'border-b border-borde';
+export const COLUMNAS_PRODUCTO = 'lg:grid-cols-[minmax(0,1fr)_5rem_7rem_1rem]';
+
+const BOTON = 'flex min-h-11 items-center justify-center rounded-md px-4 font-semibold transition-[scale,background-color] duration-150 ease-out active:scale-[0.97] disabled:pointer-events-none disabled:opacity-50';
 export const PRINCIPAL = `${BOTON} bg-accion text-en-accion hover:bg-accion-fuerte`;
 export const SEGUNDO = `${BOTON} border border-borde-control hover:bg-seccion`;
 /** text-base: con menos de 16 px el teléfono amplía la página al tocar el campo. */
-export const CAMPO = 'min-h-11 w-full min-w-0 rounded-lg border border-borde-control bg-superficie px-3 text-base placeholder:text-suave';
+export const CAMPO = 'min-h-11 w-full min-w-0 rounded-md border border-borde-control bg-superficie px-3 text-base placeholder:text-suave';
+
+const PUNTO: Record<Grupo, string> = { falla: 'bg-error', revisar: 'bg-aviso', bien: 'bg-exito', pausada: 'border-2 border-suave' };
+
+/** El estado delante de un nombre. Siempre va junto a palabras (visibles o solo para lectores de pantalla). */
+export function Punto({ grupo }: { grupo: Grupo }) {
+  return <span aria-hidden="true" className={`mr-2.5 inline-block size-2.5 rounded-full ${PUNTO[grupo]}`} />;
+}
 
 export function Chip({ grupo, children }: { grupo: Grupo; children: React.ReactNode }) {
   const color = { falla: 'text-error', revisar: 'text-texto', bien: 'text-exito', pausada: 'text-suave' }[grupo];
-  const punto = { falla: 'bg-error', revisar: 'bg-aviso', bien: 'bg-exito', pausada: 'border-2 border-current' }[grupo];
   return (
-    <span className={`inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap text-sm font-bold ${color}`}>
-      <span aria-hidden="true" className={`size-2.5 rounded-full ${punto}`} />{children}
+    <span className={`inline-flex shrink-0 items-center whitespace-nowrap text-sm font-bold ${color}`}>
+      <Punto grupo={grupo} />{children}
     </span>
   );
 }
@@ -41,14 +52,15 @@ export function Chevron({ abierto }: { abierto: boolean }) {
   );
 }
 
+/** Las vistas de una lista, como pestañas subrayadas. */
 export function Filtros<T extends string>({ opciones, activo, elegir }: {
   opciones: readonly (readonly [T, string, number])[]; activo: T; elegir: (v: T) => void;
 }) {
   return (
-    <div role="group" aria-label="Filtrar" className="flex flex-wrap gap-1">
+    <div role="group" aria-label="Filtrar" className="sin-barra flex gap-5 overflow-x-auto border-b border-borde">
       {opciones.map(([v, nombre, cuantos]) => (
         <button key={v} type="button" aria-pressed={activo === v} onClick={() => elegir(v)}
-          className={`min-h-11 rounded-full px-3 text-sm font-bold transition-[scale] duration-150 ease-out active:scale-[0.97] ${activo === v ? 'bg-accion text-en-accion' : 'bg-seccion'}`}>
+          className={`min-h-11 shrink-0 whitespace-nowrap border-b-[3px] text-sm font-bold ${activo === v ? 'border-borde-accion' : 'border-transparent text-suave hover:text-texto'}`}>
           {nombre} <span className="tabular-nums">{cuantos}</span>
         </button>
       ))}

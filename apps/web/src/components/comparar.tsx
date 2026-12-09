@@ -57,7 +57,7 @@ export function BarraComparar() {
   const ruta = usePathname();
   if (ids.length === 0 || ruta === '/comparar') return null;
   return (
-    <aside aria-label="Productos para comparar" className="sticky bottom-0 z-20 border-t max-md:bottom-15 border-borde bg-superficie shadow-[0_-4px_16px_rgb(0_0_0/0.15)]">
+    <aside data-sitio aria-label="Productos para comparar" className="sticky bottom-0 z-20 border-t max-md:bottom-15 border-borde bg-superficie shadow-[0_-4px_16px_rgb(0_0_0/0.15)]">
       <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-4 py-3">
         <p role="status" className="text-sm font-semibold">
           {ids.length} de {MAXIMO_COMPARAR} para comparar{ids.length < 2 && <span className="font-normal text-suave"> · elija al menos 2</span>}

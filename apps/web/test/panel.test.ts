@@ -1,7 +1,7 @@
 // Reglas que el panel aplica sobre los datos de admin.*: salud de cada tienda, tiempos y cambios en palabras.
 import { describe, expect, it } from 'vitest';
 import type { Corrida, Tienda } from '../src/lib/admin-datos';
-import { cambiosEnPalabras, duracion, hace, nombreRegla, ordenarPorSalud, saludTienda } from '../src/lib/panel';
+import { cambiosEnPalabras, causaCorrida, duracion, fallanTiendas, hace, mismoDia, nombreRegla, ordenarPorSalud, saludTienda } from '../src/lib/panel';
 
 const AHORA = '2026-12-12T18:00:00Z';
 const atras = (horas: number) => new Date(Date.parse(AHORA) - horas * 3_600_000).toISOString();
@@ -80,5 +80,45 @@ describe('cambios en palabras', () => {
   it('reglas de calidad con nombre; una desconocida se muestra sin guiones bajos', () => {
     expect(nombreRegla('salto_precio')).toBe('Precio que cambió más del 70 %');
     expect(nombreRegla('regla_nueva')).toBe('Regla nueva');
+  });
+});
+
+describe('causaCorrida', () => {
+  it.each([
+    ['HTTP 403 en https://tienda.ec/api', 'La tienda bloqueó la lectura (error 403).'],
+    ['HTTP 500 en https://tienda.ec/api', 'La tienda respondió con un error (500).'],
+    ['The operation was aborted due to timeout', 'La tienda no respondió a tiempo.'],
+    ['fetch failed', 'No se pudo conectar con la tienda.'],
+    ['se acabó el tiempo de la corrida tras 120 páginas', 'Se acabó el tiempo y quedó a medias.'],
+    ['La tienda pide esperar 3600 s (HTTP 429): se detiene la lectura', 'La tienda pidió esperar y se detuvo la lectura.'],
+    ['12 de 40 páginas de x no trajeron datos de producto: puede haber cambiado su formato', 'Puede que la tienda haya cambiado su página.'],
+    ['30 de 40 páginas de x no respondieron', 'Varias páginas de la tienda no respondieron.'],
+    ['El robots.txt de x prohíbe el sitemap /s.xml', 'Su robots.txt no permite leerla.'],
+  ])('%s', (error, frase) => expect(causaCorrida(error)).toBe(frase));
+
+  it('lo que no reconoce no lo adivina', () => {
+    expect(causaCorrida('algo raro')).toBeNull();
+    expect(causaCorrida(null)).toBeNull();
+  });
+});
+
+describe('fallanTiendas', () => {
+  const ahora = '2026-12-13T12:00:00Z';
+  const tienda = (id: string, nombre: string) =>
+    ({ id, nombre, estado: 'activa', motivo_estado: null, ultima_lectura_ok: '2026-12-13T10:00:00Z' }) as Tienda;
+  const corrida = (tienda_id: string, estado: string) =>
+    ({ tienda_id, id: 1, estado, iniciada_en: ahora, terminada_en: ahora, duracion_s: 1, leidas: 10, validas: 10, en_cuarentena: 0, error: null });
+
+  it('deja solo las que fallan o hay que revisar, con las que fallan primero', () => {
+    const lista = fallanTiendas([tienda('a', 'Ana'), tienda('b', 'Beto'), tienda('c', 'Caro')],
+      [corrida('a', 'parcial'), corrida('b', 'fallida'), corrida('c', 'ok')], ahora);
+    expect(lista.map(x => x.tienda.id)).toEqual(['b', 'a']);
+  });
+});
+
+describe('mismoDia', () => {
+  it('cuenta el día de Ecuador, no el de UTC', () => {
+    expect(mismoDia('2026-12-13T03:00:00Z', '2026-12-12T20:00:00Z')).toBe(true);
+    expect(mismoDia('2026-12-13T06:00:00Z', '2026-12-12T20:00:00Z')).toBe(false);
   });
 });

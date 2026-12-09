@@ -1,18 +1,18 @@
 import type { Metadata } from 'next';
 import { Suspense } from 'react';
 import { exigirAdmin, clienteAdministracion } from '@/lib/admin-sesion';
-import { PanelAdmin, PanelCargando } from '../panel-chrome';
+import { PanelCargando, Seccion } from '../../panel-chrome';
 import { TablaUsuarios } from './tabla';
 
 export const metadata: Metadata = { title: 'Usuarios · Administración' };
 
 async function Contenido() {
-  const sesion = await exigirAdmin();
+  await exigirAdmin();
   const usuarios = await (await clienteAdministracion()).usuarios();
   return (
-    <PanelAdmin activa="/admin/usuarios" sesion={sesion}>
+    <Seccion titulo="Usuarios">
       <TablaUsuarios usuarios={usuarios} />
-    </PanelAdmin>
+    </Seccion>
   );
 }
 

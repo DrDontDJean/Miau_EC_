@@ -26,6 +26,9 @@
   --cabecera-fuerte: #2a5675;
   --en-cabecera: #ffffff;
   --en-cabecera-suave: #dde7ee;
+  /* Menú lateral del panel: el azul de la cabecera; en oscuro, uno más hondo. Aviso sobre él: 4,5:1. */
+  --lateral: #346a8f;
+  --lateral-aviso: #ffdcd6;
   /* Fondo de la oferta más barata: cian al 10 % sobre blanco, opaco para no mezclarse con el fondo. */
   --resalte: #e7f6fa;
   /* Mensajes y bordes de error y éxito: cambian en oscuro. El botón de borrar es rojo sólido en los dos temas. */
@@ -62,6 +65,7 @@
     --pie: #346a8f;
     --foco: #13a9cf;
     --resalte: #1f3a4a;
+    --lateral: #23465f;
     --error: #ff9a8f;
     --exito: #6fd08c;
     --aviso: #e0a94a;
@@ -90,6 +94,7 @@
   --pie: #346a8f;
   --foco: #13a9cf;
   --resalte: #1f3a4a;
+  --lateral: #23465f;
   --error: #ff9a8f;
   --exito: #6fd08c;
   --aviso: #e0a94a;
@@ -122,6 +127,8 @@
   --color-cabecera-fuerte: var(--cabecera-fuerte);
   --color-en-cabecera: var(--en-cabecera);
   --color-en-cabecera-suave: var(--en-cabecera-suave);
+  --color-lateral: var(--lateral);
+  --color-lateral-aviso: var(--lateral-aviso);
   --color-resalte: var(--resalte);
   --color-error: var(--error);
   --color-exito: var(--exito);
@@ -165,6 +172,13 @@ a { text-underline-offset: 0.2em; }
 /* Fila de pestañas: se desliza en móvil sin barra visible. */
 .sin-barra { scrollbar-width: none; }
 .sin-barra::-webkit-scrollbar { display: none; }
+
+/* Dentro del panel no van la cabecera, el pie ni las barras de la tienda, y la hoja es blanca. Al salir, Next deja la
+   página anterior oculta con display:none en vez de quitarla: por eso se descarta. */
+body:has([data-panel]:not([style*="display: none"])) { background: var(--superficie); }
+body:has([data-panel]:not([style*="display: none"])) [data-sitio] { display: none; }
+body:has([data-panel]:not([style*="display: none"])) > main { max-width: none; padding: 0; }
+html:has([data-panel]:not([style*="display: none"])) { scroll-padding-block: 1rem 5rem; }
 
 /* Texto del historial en unidades del SVG: grande en el teléfono (el SVG se encoge), normal en escritorio. */
 .eje { font-size: 16px; }

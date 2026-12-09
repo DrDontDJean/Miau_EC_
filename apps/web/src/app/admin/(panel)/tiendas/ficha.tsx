@@ -5,8 +5,8 @@ import { useFocoConfirmacion } from '@/components/foco-confirmacion';
 import type { Corrida, Tienda } from '@/lib/admin-datos';
 import { fichaTienda } from '@/lib/ficha-tienda';
 import { duracion, NOMBRE_CORRIDA, type Salud } from '@/lib/panel';
-import { actualizarFuente, actualizarTienda, cambiarEstadoTienda, type EstadoAdmin } from '../acciones-panel';
-import { Aviso, CAMPO, Chip, PRINCIPAL, SEGUNDO, Tira } from '../piezas';
+import { actualizarFuente, actualizarTienda, cambiarEstadoTienda, type EstadoAdmin } from '../../acciones-panel';
+import { Aviso, CAMPO, Chip, PRINCIPAL, SEGUNDO, Tira } from '../../piezas';
 
 const PARTES = ['Lecturas', 'Ajustes', 'Fuente'] as const;
 const n = (x: number) => x.toLocaleString('es-EC');
@@ -62,11 +62,11 @@ export function FichaTienda({ tienda, salud, corridas, ofertas, productos }: {
       </div>
 
       <p className="wrap-anywhere">{salud.grupo === 'pausada' && <span className="text-suave">Motivo: </span>}{salud.frase}</p>
-      {salud.error && <p className="rounded-lg bg-seccion px-3 py-2 text-sm wrap-anywhere">{salud.error}</p>}
+      {salud.error && <p className="rounded-md bg-seccion px-3 py-2 text-sm wrap-anywhere">{salud.error}</p>}
       {tienda.estado === 'sin_permiso' && <p className="text-sm text-suave">La ingesta la reactiva sola cuando su robots.txt lo permita.</p>}
 
       {pidiendo && (
-        <form ref={panel} action={accionEstado} className="flex flex-col gap-2 rounded-lg bg-resalte p-3">
+        <form ref={panel} action={accionEstado} className="flex flex-col gap-2 rounded-md bg-resalte p-3">
           <input type="hidden" name="id" value={tienda.id} />
           <input type="hidden" name="estado" value={pausada ? 'activa' : 'pausada'} />
           <label className="flex flex-col gap-1">
@@ -84,10 +84,10 @@ export function FichaTienda({ tienda, salud, corridas, ofertas, productos }: {
       )}
       {!pidiendo && estado.mensaje && <Aviso estado={estado} />}
 
-      <div role="group" aria-label={`Partes de la ficha de ${tienda.nombre}`} className="grid grid-cols-3 gap-1 rounded-xl bg-seccion p-1">
+      <div role="group" aria-label={`Partes de la ficha de ${tienda.nombre}`} className="flex gap-5 border-b border-borde">
         {PARTES.map(p => (
           <button key={p} type="button" aria-pressed={parte === p} onClick={() => setParte(p)}
-            className={`min-h-11 rounded-lg text-sm font-bold ${parte === p ? 'bg-superficie shadow-[0_1px_3px_rgb(0_0_0/0.18)]' : 'text-suave'}`}>{p}</button>
+            className={`min-h-11 border-b-[3px] text-sm font-bold ${parte === p ? 'border-borde-accion' : 'border-transparent text-suave hover:text-texto'}`}>{p}</button>
         ))}
       </div>
 
