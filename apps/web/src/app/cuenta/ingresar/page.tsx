@@ -7,16 +7,27 @@ import { FormularioCuentaIngreso } from './formulario';
 
 export const metadata: Metadata = { title: 'Ingresar' };
 
+/** Lo que dejó `/auth/confirm` cuando el enlace del correo no pudo abrir la sesión por sí solo. */
+const AVISOS: Record<string, string> = {
+  confirmado: 'Su correo quedó confirmado. Ingrese con su contraseña.',
+  'mismo-navegador': 'Para cambiar la contraseña, pida un enlace nuevo y ábralo en el mismo navegador donde lo pidió.',
+};
+
 async function Contenido({ searchParams }: { searchParams: PageProps<'/cuenta/ingresar'>['searchParams'] }) {
   const parametros = await searchParams;
   const volver = rutaInternaSegura(typeof parametros?.volver === 'string' ? parametros.volver : null);
   if (await usuarioActual()) redirect(volver);
-  const enlaceInvalido = parametros?.error === 'enlace-invalido';
+  const aviso =
+    parametros?.error === 'enlace-invalido'
+      ? 'Ese enlace ya venció o no es válido. Pida uno nuevo si lo necesita.'
+      : typeof parametros?.aviso === 'string' && Object.hasOwn(AVISOS, parametros.aviso)
+        ? AVISOS[parametros.aviso]
+        : null;
   return (
     <>
-      {enlaceInvalido && (
+      {aviso && (
         <p role="alert" className="mt-4 rounded-lg bg-resalte p-3 text-sm font-semibold">
-          Ese enlace ya venció o no es válido. Pida uno nuevo si lo necesita.
+          {aviso}
         </p>
       )}
       <FormularioCuentaIngreso volver={volver} />
