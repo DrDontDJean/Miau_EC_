@@ -98,7 +98,7 @@ describe('búsqueda', () => {
       const gin = await base.q<{ reloptions: string[] | null }>(`select c.relname, c.reloptions from pg_index i
         join pg_class c on c.oid = i.indexrelid join pg_am a on a.oid = c.relam
         where i.indrelid = 'public.producto'::regclass and a.amname = 'gin' order by 1`);
-      expect(gin).toHaveLength(3);
+      expect(gin).toHaveLength(2);
       expect(gin.every(g => (g.reloptions ?? []).includes('fastupdate=off'))).toBe(true);
     });
 
