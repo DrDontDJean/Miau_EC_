@@ -64,7 +64,8 @@ export function validar(c: OfertaCruda, tienda: Tienda): Validacion {
   const titulo = texto(c.titulo);
   const sku = limpiar(c.sku_tienda);
   const reglas: ReglaBloqueante[] = [];
-  if (typeof c.precio !== 'number' || !(c.precio > 0 && c.precio < 100000)) reglas.push('precio_invalido');
+  // 99999 es el precio de relleno de Coral en lo que no vende; con IVA ya pasa de 100000.
+  if (typeof c.precio !== 'number' || !(c.precio > 0 && c.precio < 99999)) reglas.push('precio_invalido');
   if (!perteneceATienda(limpiar(c.url), tienda.origen)) reglas.push('url_fuera_de_tienda');
   if (titulo.length < 3) reglas.push('titulo_vacio');
   if (!sku) reglas.push('sku_ausente');

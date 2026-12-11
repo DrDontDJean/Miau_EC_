@@ -38,6 +38,7 @@ describe('validar', () => {
     ['precio_invalido', { precio: 0 }],
     ['precio_invalido', { precio: null }],
     ['precio_invalido', { precio: 250000 }],
+    ['precio_invalido', { precio: 99999 }],
     ['url_fuera_de_tienda', { url: 'https://www.otra-tienda.com/tv/p' }],
     ['url_fuera_de_tienda', { url: 'https://www.comandato.com.malicioso.com/tv' }],
     ['url_fuera_de_tienda', { url: 'http://www.comandato.com/tv/p' }],
