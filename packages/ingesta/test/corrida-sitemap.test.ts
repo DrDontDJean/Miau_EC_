@@ -75,6 +75,21 @@ describe('corridas de una tienda sitemap', () => {
     expect(await ejecutar(`select num_tiendas::int n from public.producto`)).toEqual([{ n: 0 }]);
   });
 
+  it('el precio de relleno agota la oferta, no revive la que se guardó con relleno y anota la página', async () => {
+    const { correr, ejecutar } = await preparar();
+    await correr(fuente([oferta('A', 120), oferta('B', 50)], TODAS.map(url)));
+    // B quedó guardada con el relleno antes de que hubiera regla, y se desactivó a mano.
+    await ejecutar(`update public.oferta set precio = 99999, activa = false where sku_tienda = 'B'`);
+
+    const r = await correr(fuente([oferta('A', 99999), oferta('B', 99999), oferta('C', 114998.850001)], TODAS.map(url)));
+    expect(r).toMatchObject({ estado: 'ok', agotadas: 3, en_cuarentena: 0 });
+    expect(await ejecutar(`select sku_tienda, precio::float8 precio, disponible, activa from public.oferta order by 1`)).toEqual([
+      { sku_tienda: 'A', precio: 120, disponible: false, activa: true },
+      { sku_tienda: 'B', precio: 99999, disponible: true, activa: false },
+    ]);
+    expect(await ejecutar(`select url from ingesta.pagina_sin_oferta order by 1`)).toEqual(['A', 'B', 'C'].map(s => ({ url: url(s) })));
+  });
+
   it('una tienda de otra plataforma sigue desactivando por dos ausencias seguidas', async () => {
     const base = await baseDePrueba();
     const almacen = almacenPostgres(base.ejecutar);

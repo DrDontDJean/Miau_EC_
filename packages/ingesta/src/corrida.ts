@@ -58,6 +58,7 @@ export async function ejecutarCorrida(tienda: TiendaIngesta, deps: DependenciasC
       paginas++;
       const lote: Lote = { validas: [], cuarentena: [], advertencias: [], agotadas: [] };
       const enLote = new Map<string, number>(); // SKU → índice en lote.validas
+      const urlsAgotadas: string[] = [];
       for (const cruda of pagina) {
         const r = validar(cruda, tienda);
         if (r.tipo === 'cuarentena') {
@@ -65,6 +66,7 @@ export async function ejecutarCorrida(tienda: TiendaIngesta, deps: DependenciasC
           continue;
         }
         if (r.tipo === 'agotada') {
+          if (cruda.url) urlsAgotadas.push(cruda.url);
           // Si el SKU ya llegó con precio en esta corrida, esa lectura manda.
           if (mejorPrecio.has(r.sku_tienda) || agotadas.has(r.sku_tienda)) continue;
           agotadas.add(r.sku_tienda);
@@ -88,9 +90,10 @@ export async function ejecutarCorrida(tienda: TiendaIngesta, deps: DependenciasC
         lote.advertencias.push(...r.advertencias);
       }
       await deps.almacen.cargar(corrida, lote);
-      // Fuentes sitemap: una página en cuarentena no deja oferta; se anota para no releerla primero cada día.
+      // Fuentes sitemap: una página en cuarentena o agotada puede no dejar oferta; se anota para no releerla primero
+      // cada día.
       if (tienda.plataforma === 'sitemap') {
-        await deps.almacen.anotarSinOferta(tienda.id, lote.cuarentena.flatMap(c => c.payload.url ?? []));
+        await deps.almacen.anotarSinOferta(tienda.id, [...lote.cuarentena.flatMap(c => c.payload.url ?? []), ...urlsAgotadas]);
       }
       // Cortar aquí, antes de pedir la página siguiente a la tienda.
       if (deps.limitePaginas !== undefined && paginas >= deps.limitePaginas) {

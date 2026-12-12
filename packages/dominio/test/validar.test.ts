@@ -38,7 +38,6 @@ describe('validar', () => {
     ['precio_invalido', { precio: 0 }],
     ['precio_invalido', { precio: null }],
     ['precio_invalido', { precio: 250000 }],
-    ['precio_invalido', { precio: 99999 }],
     ['url_fuera_de_tienda', { url: 'https://www.otra-tienda.com/tv/p' }],
     ['url_fuera_de_tienda', { url: 'https://www.comandato.com.malicioso.com/tv' }],
     ['url_fuera_de_tienda', { url: 'http://www.comandato.com/tv/p' }],
@@ -50,6 +49,11 @@ describe('validar', () => {
     const sinSku = 'sku_tienda' in cambio;
     expect(r).toEqual({ tipo: 'cuarentena', sku_tienda: sinSku ? null : '685', reglas: [regla] });
   });
+
+  it.each([99999, 104998.950001, 114998.850001, 9999999, 11499998.850001])(
+    'precio de relleno %d: la tienda no lo vende, es una agotada', precio => {
+      expect(validar({ ...tv, precio }, comandato)).toEqual({ tipo: 'agotada', sku_tienda: '685' });
+    });
 
   it('EAN con dígito de control incorrecto: se publica sin EAN y se anota ean_invalido', () => {
     const r = validar({ ...tv, ean: '0195949034573' }, comandato);

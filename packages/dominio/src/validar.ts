@@ -44,12 +44,17 @@ export type Advertencia = { regla_id: ReglaAdvertencia; sku_tienda: string; deta
 export type Validacion =
   | { tipo: 'valida'; oferta: OfertaValida; advertencias: Advertencia[] }
   | { tipo: 'cuarentena'; sku_tienda: string | null; reglas: ReglaBloqueante[] }
-  /** Sin stock y sin precio (VTEX y otras mandan Price 0): es una lectura correcta, no un fallo. */
+  /** Sin stock y sin precio (VTEX y otras mandan Price 0) o con precio de relleno: es una lectura correcta, no un fallo. */
   | { tipo: 'agotada'; sku_tienda: string };
 
 const limpiar = (s: string | null | undefined) => (s ?? '').replace(/\s+/g, ' ').trim();
 /** Título y marca: además, sin entidades HTML (todas las fuentes pasan por aquí). */
 const texto = (s: string | null | undefined) => limpiar(decodificarEntidades(s ?? ''));
+
+// Coral publica 99.999 o 9.999.999, solos o con IVA, en lo que no vende.
+const RELLENO = [99999, 9999999].flatMap(base => [1, 1.05, 1.15].map(iva => base * iva));
+const esRelleno = (precio: number | null | undefined) =>
+  typeof precio === 'number' && RELLENO.some(r => Math.abs(precio - r) < 0.01);
 
 function perteneceATienda(url: string, origen: string): boolean {
   try {
@@ -64,16 +69,16 @@ export function validar(c: OfertaCruda, tienda: Tienda): Validacion {
   const titulo = texto(c.titulo);
   const sku = limpiar(c.sku_tienda);
   const reglas: ReglaBloqueante[] = [];
-  // 99999 es el precio de relleno de Coral en lo que no vende; con IVA ya pasa de 100000.
   if (typeof c.precio !== 'number' || !(c.precio > 0 && c.precio < 99999)) reglas.push('precio_invalido');
   if (!perteneceATienda(limpiar(c.url), tienda.origen)) reglas.push('url_fuera_de_tienda');
   if (titulo.length < 3) reglas.push('titulo_vacio');
   if (!sku) reglas.push('sku_ausente');
   if (c.moneda && c.moneda.toUpperCase() !== 'USD') reglas.push('moneda_no_usd');
-  // Agotada: sin stock y sin precio (o con precio 0), sin ningún otro fallo bloqueante.
+  // Agotada: precio de relleno, o sin stock y sin precio (o con precio 0); sin ningún otro fallo bloqueante.
   // Un precio negativo, o precio 0 en una oferta disponible, siguen siendo precio_invalido.
   const sinPrecio = c.precio === null || c.precio === undefined || c.precio === 0;
-  if (c.disponible === false && sinPrecio && reglas.length === 1 && reglas[0] === 'precio_invalido') {
+  const sinStock = esRelleno(c.precio) || (c.disponible === false && sinPrecio);
+  if (sinStock && reglas.length === 1 && reglas[0] === 'precio_invalido') {
     return { tipo: 'agotada', sku_tienda: sku };
   }
   if (reglas.length) return { tipo: 'cuarentena', sku_tienda: sku || null, reglas };
