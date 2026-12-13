@@ -17,9 +17,13 @@ import { FallaPersistente, errorHttp } from '../falla.ts';
 
 const LOTE = 50;
 // De cada página solo se lee el principio, hasta que aparece el JSON-LD del producto o se llega a este tope.
-// Las fichas VTEX pesan más de 3 MB, pero su JSON-LD está en los primeros 80 KB; las de Artefacta lo traen
-// al final de unos 385 KB, con los metadatos Open Graph antes, en la cabecera.
+// Las de Artefacta lo traen al final de unos 385 KB, con los metadatos Open Graph antes, en la cabecera.
+// Las fichas VTEX son la excepción (ver paginaCompleta): el JSON-LD está en los primeros 80 KB, pero el IVA
+// que le falta a su precio está en el estado de la página, pasados los 3 MB.
 const MAX_BYTES_PAGINA = 600_000;
+const MAX_BYTES_VTEX = 6_000_000;
+const ES_VTEX = /vtexassets\.com|vteximg\.com/;
+const IVA_VTEX = /"Price":([\d.]+),"ListPrice":[\d.]+,"Tax":([\d.]+)/g;
 const MAX_SITEMAPS = 300;
 const PROFUNDIDAD = 4;
 const ERRORES_SEGUIDOS = 10;        // un 403 o un 429 repetido es una negativa: se detiene la lectura
@@ -205,6 +209,20 @@ export function tieneProducto(leido: string): boolean {
   return m !== null && leido.indexOf('</script>', m.index) >= 0;
 }
 
+/** ¿Ya se puede dejar de descargar? Con el JSON-LD basta, salvo en VTEX, donde además hace falta el IVA. */
+export function paginaCompleta(leido: string): boolean {
+  if (!tieneProducto(leido)) return leido.length >= MAX_BYTES_PAGINA;
+  return !ES_VTEX.test(leido) || leido.includes('"taxPercentage"');
+}
+
+/** El precio con el IVA que una ficha VTEX trae aparte; sin ese dato, o con Tax 0, queda como está. */
+function conIvaVtex(html: string, precio: number): number {
+  for (const m of html.matchAll(IVA_VTEX)) {
+    if (Math.abs(Number(m[1]) - precio) < 0.005) return Math.round((precio + Number(m[2])) * 100) / 100;
+  }
+  return precio;
+}
+
 /** SKU de la oferta: el de la tienda o, sin él, la ruta; si pasa de 100 caracteres (límite de la base), un resumen estable. */
 export function skuDe(sku: string | null, ruta: string): string | null {
   const crudo = sku ?? (decodeURIComponent(ruta).replace(/^\/+|\/+$/g, '') || null);
@@ -221,7 +239,7 @@ export function extraerProducto(html: string): ProductoPagina | null {
   if (precio === null && disponible !== false) return null;
   return {
     nombre: ld?.nombre ?? og.nombre ?? null,
-    precio,
+    precio: precio ? conIvaVtex(html, precio) : precio,
     moneda: ld?.precio !== undefined ? (ld.moneda ?? og.moneda ?? null) : (og.moneda ?? null),
     disponible,
     sku: ld?.sku ?? null,
@@ -316,7 +334,7 @@ export function fuenteSitemap(tienda: TiendaIngesta, http: Http, contexto: Conte
         if (sinOferta.length >= LOTE) await anotar();
         let pagina: string, status: number;
         try {
-          ({ texto: pagina, status } = await http.inicio(url, tieneProducto, MAX_BYTES_PAGINA));
+          ({ texto: pagina, status } = await http.inicio(url, paginaCompleta, MAX_BYTES_VTEX));
         } catch (e) {
           // Una página que no llega no tumba la tienda; una racha sí.
           if (!esCorte(e) || ++erroresSeguidos >= ERRORES_SEGUIDOS) throw e;

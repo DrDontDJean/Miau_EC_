@@ -52,6 +52,17 @@ describe('fuente VTEX', () => {
     });
   });
 
+  it('suma el IVA que VTEX manda aparte en Tax, también al precio de lista (como Comandato)', async () => {
+    const [plancha] = catalogo(1);
+    const conTax = plancha as unknown as { items: { sellers: { commertialOffer: Record<string, number> }[] }[] };
+    Object.assign(conTax.items[0]!.sellers[0]!.commertialOffer, { Price: 21.74, ListPrice: 40.87, Tax: 3.26 });
+    const srv = servidorVtex([{ id: 7, children: [] }], { 7: [plancha!] });
+
+    const paginas = await todas(fuentePara(tienda(), { fetch: srv.fetch, esperar: async () => {} }).leer());
+
+    expect(paginas[0]![0]).toMatchObject({ precio: 25, precio_lista: 47 });
+  });
+
   it('una categoría con más de 2500 productos se recorre por sus subcategorías (como Kywi)', async () => {
     const srv = servidorVtex(
       [{ id: 1, children: [{ id: 11, children: [] }, { id: 12, children: [] }] }],

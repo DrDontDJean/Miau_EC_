@@ -4,7 +4,7 @@ import { gzipSync } from 'node:zlib';
 import { describe, expect, it } from 'vitest';
 import { fuentePara } from '../src/index.ts';
 import {
-  analizarSitemap, elegirHijos, elegirPaginas, extraerProducto, skuDe, tieneProducto,
+  analizarSitemap, elegirHijos, elegirPaginas, extraerProducto, paginaCompleta, skuDe, tieneProducto,
 } from '../src/fuentes/sitemap.ts';
 import { fetchFalso, tienda, todas, type Respuesta } from './apoyo.ts';
 
@@ -33,6 +33,29 @@ describe('extraerProducto', () => {
       nombre: 'Encimera a gas Teka GBC 95030', precio: 490.55, moneda: 'USD', disponible: true,
       sku: '00008442', ean: '00008442', imagen: 'https://crecos.vteximg.com.br/i.jpg', marca: 'Teka',
     });
+  });
+
+  // Las fichas VTEX publican en el JSON-LD el precio sin IVA; el IVA va en el estado de la página, mucho más abajo.
+  const estadoVtex = (precio: number, tax: number) =>
+    `<template data-varname="__STATE__"><script>{"Price":${precio},"ListPrice":${precio},"Tax":${tax},"taxPercentage":0.1499}</script></template>`;
+
+  it('en una ficha VTEX suma el IVA que la página trae aparte (como Créditos Económicos)', () => {
+    const offers = { '@type': 'AggregateOffer', lowPrice: 23.48, priceCurrency: 'USD' };
+    const html = jsonLd(producto({ offers })) + estadoVtex(99, 14.85) + estadoVtex(23.48, 3.52);
+    expect(extraerProducto(html)).toMatchObject({ precio: 27 });
+  });
+
+  it('una ficha VTEX sin IVA aparte conserva su precio', () => {
+    expect(extraerProducto(jsonLd(producto()) + estadoVtex(490.55, 0))).toMatchObject({ precio: 490.55 });
+  });
+
+  it('en una ficha VTEX no basta el JSON-LD: se sigue leyendo hasta el IVA', () => {
+    expect(paginaCompleta(jsonLd(producto()))).toBe(false);
+    expect(paginaCompleta(jsonLd(producto()) + estadoVtex(490.55, 73.58))).toBe(true);
+    // Fuera de VTEX se corta al llegar el JSON-LD, y sin producto, al pasar el tope de siempre.
+    expect(paginaCompleta(jsonLd(producto({ image: 'https://tienda.example/i.jpg' })))).toBe(true);
+    expect(paginaCompleta('<html>')).toBe(false);
+    expect(paginaCompleta('x'.repeat(600_000))).toBe(true);
   });
 
   it('decodifica las entidades HTML del nombre y de la marca, que las tiendas VTEX dejan en el JSON-LD', () => {

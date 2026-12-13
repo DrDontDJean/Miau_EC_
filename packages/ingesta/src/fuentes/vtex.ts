@@ -40,6 +40,7 @@ const Producto = z.object({
       commertialOffer: z.object({
         Price: z.number(),
         ListPrice: z.number().nullish(),
+        Tax: z.number().nullish(),
         AvailableQuantity: z.number().nullish(),
         IsAvailable: z.boolean().nullish(),
       }),
@@ -62,13 +63,16 @@ function aOfertas(p: Producto, vistos: Set<string>): OfertaCruda[] {
     const masBarata = (lista: typeof comerciales) => [...lista].sort((a, b) => a.Price - b.Price)[0];
     const oferta = masBarata(conStock) ?? masBarata(comerciales.filter(o => o.Price > 0));
     const nombreItem = item.name?.trim() ?? '';
+    // En unas tiendas Price y ListPrice vienen sin IVA y el IVA va aparte en Tax; en otras ya lo incluyen y Tax es 0.
+    const factor = oferta?.Tax ? (oferta.Price + oferta.Tax) / oferta.Price : 1;
+    const conIva = (v: number | null | undefined) => (v == null ? null : Math.round(v * factor * 100) / 100);
     ofertas.push({
       sku_tienda: item.itemId,
       titulo: variantes && nombreItem && !p.productName.includes(nombreItem) ? `${p.productName} ${nombreItem}` : p.productName,
       url: variantes ? `${p.link}?skuId=${item.itemId}` : p.link,
       imagen_url: item.images[0]?.imageUrl ?? null,
-      precio: oferta?.Price ?? null,
-      precio_lista: oferta?.ListPrice ?? null,
+      precio: conIva(oferta?.Price),
+      precio_lista: conIva(oferta?.ListPrice),
       moneda: 'USD',
       disponible: conStock.length > 0,
       ean: item.ean?.trim() || null,
