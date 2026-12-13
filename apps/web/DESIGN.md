@@ -327,7 +327,7 @@ Contenedor central de 1152 px (`max-w-6xl`) con 16 px de margen lateral; franja,
 - **Rejilla de productos:** 2 columnas en móvil, 3 desde 640 px, 4 desde 1024 px y 5 desde 1280 px fuera de la búsqueda.
 - **Fila de oferta:** en escritorio cuatro columnas (tienda 10rem, título flexible, precio, botón 10rem). En móvil, tienda y precio arriba; título y botón a todo el ancho debajo.
 - **Cabecera:** fija desde 640 px. Hasta 767 px: logotipo y buscador; los accesos van en la barra inferior. De 768 a 1023 px: logotipo y accesos en una fila, buscador debajo. Desde 1024 px: una sola fila. Las pestañas de categorías se ocultan en portada y búsqueda, porque allí la banda ya ofrece las categorías.
-- **Historial:** SVG de 480 × 230 que se encoge; el eje sube a 16 px en móvil y baja a 11 px desde 640 px (en unidades del SVG).
+- **Historial:** SVG de 480 × 230 que se encoge; el eje sube a 16 px en móvil y baja a 11 px desde 640 px (en unidades del SVG). La vista ampliada se dibuja en píxeles reales, al ancho del panel, con 360 px de alto (300 en el teléfono) y texto de 12 px.
 
 Todo control pulsable mide al menos 44 px de alto.
 
@@ -393,9 +393,10 @@ Píldoras `--seccion` en 0.875rem 600: "3 tiendas", "Disponible" / "Agotado".
 Icono SVG de trazo (check o aspa) más texto "Disponible" / "Agotado", 0.875rem 600; disponible en `--texto` y agotado en `--suave`.
 
 ### Historial de precios
-- Gráfico de áreas suaves: tramos escalonados por tienda con línea continua de 2 px y relleno del mismo color al 14 % bajo ella (se dibuja primero la tienda más cara, para que las más baratas queden encima). No se apilan: cada tienda es su propio precio.
+- Gráfico de líneas de pico a pico: un punto por cada cambio de precio y una recta hasta el siguiente, sin relleno (la tienda más barata se dibuja encima). La diagonal no es el precio de los días intermedios; ese se lee en la vista ampliada.
+- **Ver historial ampliado** (botón secundario de ancho completo, bajo el gráfico) agranda el panel en el sitio: pastillas para resaltar una tienda (o «Todas»), su precio escrito en cada punto, línea de fecha que se mueve con el cursor, el dedo o las flechas, precios de todas las tiendas en esa fecha y todos los cambios registrados. Abre con la tienda más barata resaltada; las demás quedan en gris.
 - Rejilla horizontal en `--borde`, línea base en `--borde-control`, ejes en `--suave` y varias marcas de fecha (hasta cuatro) terminadas en "hoy".
-- Leyenda a la derecha desde 1024 px y debajo en pantallas menores: cuadro de color, nombre y precio actual, de la tienda más barata a la más cara.
+- Leyenda a la derecha desde 1024 px y debajo en pantallas menores (en la ampliada, siempre debajo): cuadro de color, nombre y precio, de la tienda más barata a la más cara.
 - Se dibuja siempre que haya historial, también con un solo día; un precio que no cambió muestra una sola referencia en el eje. Sin historial: una frase en `--suave`. Bajo el gráfico, la nota de que solo se guarda un tramo nuevo cuando cambia el precio o la disponibilidad.
 
 ### Pie
@@ -423,5 +424,5 @@ Fondo acero (igual que la cabecera), texto blanco, logotipo repetido, dos frases
 - **Don't** repetir el aviso de confirmar el precio: va una sola vez, bajo las ofertas.
 - **Don't** añadir botones, etiquetas sobre la imagen ni sombras a la tarjeta de producto.
 - **Don't** repetir en la página los hechos que ya dice la franja de la cabecera.
-- **Don't** apilar las áreas del historial: sumar precios de tiendas distintas no significa nada.
+- **Don't** rellenar bajo las líneas del historial: con varias tiendas las áreas se mezclan y no se distingue ninguna.
 - **Don't** introducir una segunda familia tipográfica.

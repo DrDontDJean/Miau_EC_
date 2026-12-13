@@ -702,7 +702,7 @@
       "Don't repetir el aviso de confirmar el precio.",
       "Don't añadir botones, etiquetas sobre la imagen ni sombras a la tarjeta.",
       "Don't repetir en la página los hechos de la franja de la cabecera.",
-      "Don't apilar las áreas del historial: sumar precios de tiendas distintas no significa nada.",
+      "Don't rellenar bajo las líneas del historial: con varias tiendas las áreas se mezclan y no se distingue ninguna.",
       "Don't introducir una segunda familia tipográfica."
     ]
   }
